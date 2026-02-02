@@ -1,0 +1,53 @@
+x-common-service: &common-service
+  networks:
+    - erp-net
+  restart: unless-stopped
+
+services:
+  auth-service:
+    image: abdelaziz333/auth-service
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    expose:
+      - "8080"
+    environment:
+      APP_ENV: docker
+      SERVICE_NAME: auth-service
+      SERVICE_PORT: 8080
+      VAULT_ADDR: ${VAULT_ADDR}
+      VAULT_TOKEN: ${VAULT_TOKEN}
+      CONSUL_ADDR: ${CONSUL_ADDR}
+      POSTGRES_HOST: auth-postgres
+      POSTGRES_DB: ${AUTH_POSTGRES_DB}
+      POSTGRES_PORT: 5432
+      POSTGRES_SSLMODE: ${AUTH_POSTGRES_SSLMODE}
+    depends_on:
+      auth-postgres:
+        condition: service_healthy
+    <<: *common-service
+
+  auth-postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    volumes:
+      - auth_postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${AUTH_POSTGRES_DB}
+      POSTGRES_USER: ${AUTH_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${AUTH_POSTGRES_PASSWORD}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AUTH_POSTGRES_USER} -d ${AUTH_POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 10
+    <<: *common-service
+
+volumes:
+  auth_postgres_data:
+
+networks:
+  erp-net:
+    external: true
