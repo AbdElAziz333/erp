@@ -6,12 +6,12 @@ import (
 	"auth-service/internal/config"
 	"auth-service/internal/secrets"
 
+	"github.com/hashicorp/vault/api"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 )
 
-func NewPostgres(cfg config.DatabaseConfig, vault *secrets.VaultClient) (*gorm.DB, error) {
-
+func NewPostgres(cfg config.PostgresConfig, vault *api.Client) (*gorm.DB, error) {
 	creds, err := secrets.GetPostgresCred(vault)
 	if err != nil {
 		return nil, err

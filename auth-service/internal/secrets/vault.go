@@ -1,27 +1,21 @@
 package secrets
 
 import (
-	"fmt"
 	"auth-service/internal/config"
+	"fmt"
 	"time"
 
-	vault "github.com/hashicorp/vault/api"
+	"github.com/hashicorp/vault/api"
 )
 
-type VaultClient struct {
-	Client *vault.Client
-}
-
 func NewVaultClient(
-    vaultCfg config.VaultConfig,
-) (*VaultClient, error) {
-	conf := vault.DefaultConfig()
+	vaultCfg config.VaultConfig,
+) (*api.Client, error) {
+	conf := api.DefaultConfig()
 	conf.Address = vaultCfg.Addr
 	conf.Timeout = 5 * time.Second
 
-
-
-	client, err := vault.NewClient(conf)
+	client, err := api.NewClient(conf)
 	if err != nil {
 		return nil, err
 	}
@@ -36,5 +30,5 @@ func NewVaultClient(
 	}
 
 	client.SetToken(vaultCfg.Token)
-	return &VaultClient{Client: client}, nil
+	return client, nil
 }

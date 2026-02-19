@@ -1,89 +1,85 @@
 package app
 
 import (
-	"context"
-	"fmt"
 	"auth-service/internal/config"
-	"auth-service/internal/database"
 	"auth-service/internal/discovery"
-	"auth-service/internal/secrets"
-	"auth-service/internal/server"
-	"log"
+	"auth-service/internal/kafka"
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
-	"gorm.io/gorm"
+	"github.com/hashicorp/consul/api"
 )
 
-type App struct {
-	cfg config.Config
-	server *http.Server
-	db *gorm.DB
-	consul *discovery.ConsulClient
+type Dependencies struct {
+	Config       config.Config
+	Router       http.Handler
+	ConsulClient *api.Client
+	Kafka        *kafka.Producer
 }
 
-func New(cfg config.Config) (*App, error) {
-	vaultClient, err := secrets.NewVaultClient(cfg.Vault)
+type App struct {
+	server *http.Server
+	reg    *discovery.ConsulService
+	cfg    config.Config
+	kafka  *kafka.Producer
+}
 
-	if err != nil {
-		return nil, err
+func New(d Dependencies) (*App, error) {
+	srv := &http.Server{
+		Addr:    fmt.Sprintf(":%d", d.Config.Service.Port),
+		Handler: d.Router,
 	}
 
-	//here, I wanna let backend app connects again because eevery 5 minutes vault rotates secrets
-	db, err := database.NewPostgres(cfg.Database, vaultClient)
-
-	if err != nil {
-		return nil, err
-	}
-
-	router := server.NewRouter(db)
-
-	httpServer := &http.Server{
-		Addr: fmt.Sprintf(":%d", cfg.Service.Port),
-		Handler: router,
-	}
-
-	consulClient, err := discovery.Register(cfg.Service, cfg.Consul)
-
+	reg, err := discovery.RegisterService(
+		d.ConsulClient,
+		d.Config.Service,
+	)
 	if err != nil {
 		return nil, err
 	}
 
 	return &App{
-		cfg: cfg,
-		db: db,
-		server: httpServer,
-		consul: consulClient,
+		server: srv,
+		reg:    reg,
+		cfg:    d.Config,
+		kafka:  d.Kafka,
 	}, nil
 }
 
 func (a *App) Run() {
 	go func() {
-		log.Printf("service running on port %d", a.cfg.Service.Port)
-
-		if err := a.server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatal(err)
+		if err := a.server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			slog.Error("server error", "error", err)
+			os.Exit(1)
 		}
-	} ()
+	}()
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
 
-	log.Println("shutting down...")
-
-	ctx, cancel := context.WithTimeout(context.Background(), 10 * time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
-	a.server.Shutdown(ctx)
+	logger := slog.Default()
+	if err := a.server.Shutdown(ctx); err != nil {
+		logger.Error("server shutdown error", "error", err)
+	}
 
-	sqlDB, _ := a.db.DB()
-	sqlDB.Close()
+	if a.kafka != nil {
+		if err := a.kafka.Close(); err != nil {
+			logger.Error("kafka producer close error", "error", err)
+		}
+	}
 
-	discovery.Deregister(a.consul) //error here
-
-	log.Println("shutdown complete")
+	if err := discovery.Deregister(a.reg); err != nil {
+		logger.Error("discovery deregister error", "error", err)
+	}
 }

@@ -1,22 +1,23 @@
 package user
 
-type CreateRequest struct {
-	FirstName string
-	LastName string
-	Email string
-	Password string
-	PhoneNumber string
-	Role string
+type SignupRequest struct {
+	FullName string `json:"full_name"`
+	Email    string `json:"email"`
+	Password string `json:"password"`
+	Role     string `json:"role"`
 }
 
-type UpdateRequest struct {
-	FirstName string
-	LastName string
-	Password string
-	PhoneNumber string
-	Role string
+type LoginRequest struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
 }
 
-type PasswordUpdateRequest struct {
-	Password string
+type UpdatePropertiesRequest struct {
+	FullName string
+	Role     string
+}
+
+type UpdatePasswordRequest struct {
+	OldPassword string `json:"old_password"`
+	NewPassword string `json:"new_password"`
 }

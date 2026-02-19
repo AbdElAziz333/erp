@@ -1,17 +1,12 @@
 package main
 
 import (
+	"auth-service/internal/bootstrap"
 	"log"
-
-	"auth-service/internal/app"
-	"auth-service/internal/config"
 )
 
 func main() {
-	cfg := config.LoadConfig()
-
-	app, err := app.New(cfg)
-
+	app, err := bootstrap.New()
 	if err != nil {
 		log.Fatal(err)
 	}
