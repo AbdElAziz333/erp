@@ -15,4 +15,4 @@ clear-infra:
 	docker compose -f docker-compose.infra.yaml down -v
 
 build:
-	docker compose build auth-service
+	docker compose build api-gateway auth-service inventory-service sales-service finance-service notification-service
