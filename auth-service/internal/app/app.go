@@ -3,7 +3,7 @@ package app
 import (
 	"auth-service/internal/config"
 	"auth-service/internal/discovery"
-	"auth-service/internal/kafka"
+	//"auth-service/internal/kafka"
 	"context"
 	"errors"
 	"fmt"
@@ -21,14 +21,14 @@ type Dependencies struct {
 	Config       config.Config
 	Router       http.Handler
 	ConsulClient *api.Client
-	Kafka        *kafka.Producer
+	//Kafka        *kafka.Producer
 }
 
 type App struct {
 	server *http.Server
 	reg    *discovery.ConsulService
 	cfg    config.Config
-	kafka  *kafka.Producer
+	//kafka  *kafka.Producer
 }
 
 func New(d Dependencies) (*App, error) {
@@ -49,7 +49,7 @@ func New(d Dependencies) (*App, error) {
 		server: srv,
 		reg:    reg,
 		cfg:    d.Config,
-		kafka:  d.Kafka,
+		//kafka:  d.Kafka,
 	}, nil
 }
 
@@ -73,11 +73,11 @@ func (a *App) Run() {
 		logger.Error("server shutdown error", "error", err)
 	}
 
-	if a.kafka != nil {
-		if err := a.kafka.Close(); err != nil {
-			logger.Error("kafka producer close error", "error", err)
-		}
-	}
+	//if a.kafka != nil {
+	//	if err := a.kafka.Close(); err != nil {
+	//		logger.Error("kafka producer close error", "error", err)
+	//	}
+	//}
 
 	if err := discovery.Deregister(a.reg); err != nil {
 		logger.Error("discovery deregister error", "error", err)

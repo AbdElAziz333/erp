@@ -13,14 +13,6 @@ func (m *Mapper) userToDto(user *User) *UserDto {
 	}
 }
 
-func (m *Mapper) SignUpRequestToUser(r SignupRequest, hashedPassword string) *User {
-	return &User{
-		FullName:     r.FullName,
-		Email:        r.Email,
-		PasswordHash: hashedPassword,
-	}
-}
-
 func (m *Mapper) userToCurrent(user *User) *CurrentUser {
 	return &CurrentUser{
 		ID:       user.ID,

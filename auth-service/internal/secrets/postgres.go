@@ -26,7 +26,7 @@ func GetPostgresCred(client *api.Client) (*PostgresCred, error) {
 
 	username, ok := secret.Data["username"].(string)
 	if !ok {
-		return nil, fmt.Errorf("usenrame missing in vault response")
+		return nil, fmt.Errorf("username missing in vault response")
 	}
 
 	password, ok := secret.Data["password"].(string)

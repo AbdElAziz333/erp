@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"strconv"
-	"strings"
 
 	"github.com/hashicorp/consul/api"
 )
@@ -21,15 +20,9 @@ func LoadFromConsul(client *api.Client) (*config.Config, error) {
 		return nil, err
 	}
 
-	kafkaConfig, err := fetchKafkaConfig(client)
-	if err != nil {
-		return nil, err
-	}
-
 	return &config.Config{
 		Postgres: *postgresConfig,
 		Vault:    *vaultConfig,
-		Kafka:    *kafkaConfig,
 	}, nil
 }
 
@@ -47,22 +40,22 @@ func getKV(client *api.Client, key string) (string, error) {
 }
 
 func fetchPostgresConfig(client *api.Client) (*config.PostgresConfig, error) {
-	host, err := getKV(client, "services/auth-service/postgres/host")
+	host, err := getKV(client, "auth-service/postgres/host")
 	if err != nil {
 		return nil, err
 	}
 
-	db, err := getKV(client, "services/auth-service/postgres/db")
+	db, err := getKV(client, "auth-service/postgres/db")
 	if err != nil {
 		return nil, err
 	}
 
-	portStr, err := getKV(client, "services/auth-service/postgres/port")
+	portStr, err := getKV(client, "auth-service/postgres/port")
 	if err != nil {
 		return nil, err
 	}
 
-	sslmode, err := getKV(client, "services/auth-service/postgres/sslmode")
+	sslmode, err := getKV(client, "auth-service/postgres/sslmode")
 	if err != nil {
 		return nil, err
 	}
@@ -81,38 +74,15 @@ func fetchPostgresConfig(client *api.Client) (*config.PostgresConfig, error) {
 }
 
 func fetchVaultConfig(client *api.Client) (*config.VaultConfig, error) {
-	host, err := getKV(client, "services/auth-service/vault/host")
+	addr, err := getKV(client, "infra/vault/addr")
 	if err != nil {
 		return nil, err
 	}
-
-	portStr, err := getKV(client, "services/auth-service/vault/port")
-	if err != nil {
-		return nil, err
-	}
-
-	addr := host + ":" + portStr
 
 	token := os.Getenv("VAULT_TOKEN")
 
 	return &config.VaultConfig{
 		Addr:  addr,
 		Token: token,
-	}, nil
-}
-
-func fetchKafkaConfig(client *api.Client) (*config.KafkaConfig, error) {
-	brokersStr, err := getKV(client, "services/auth-service/kafka/brokers")
-	if err != nil {
-		// Default to kafka:9092 if not found
-		return &config.KafkaConfig{
-			Brokers: []string{"kafka:9092"},
-		}, nil
-	}
-
-	brokers := strings.Split(brokersStr, ",")
-
-	return &config.KafkaConfig{
-		Brokers: brokers,
 	}, nil
 }

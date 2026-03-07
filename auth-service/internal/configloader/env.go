@@ -1,7 +1,6 @@
 package configloader
 
 import (
-	"log"
 	"os"
 	"strconv"
 
@@ -9,10 +8,9 @@ import (
 )
 
 func LoadEnv() (string, int, string) {
-	if os.Getenv("APP_ENV") == "local" {
-		if err := godotenv.Load(); err != nil {
-			log.Fatal("Failed to load .env, running in local")
-		}
+	appEnv := os.Getenv("APP_ENV")
+	if appEnv == "local" {
+		_ = godotenv.Load()
 	}
 
 	serviceName := os.Getenv("SERVICE_NAME")

@@ -9,21 +9,25 @@ services:
     build:
       context: ./api-gateway
       dockerfile: Dockerfile
-    expose:
-      - "8080"
+    ports:
+      - "8080:8080"
+    # expose:
+    #   - "8080"
     environment:
       APP_ENV: docker
       SERVICE_NAME: api-gateway
       SERVICE_PORT: 8080
-      VAULT_ADDR: ${VAULT_ADDR}
       VAULT_TOKEN: ${VAULT_TOKEN}
       CONSUL_ADDR: ${CONSUL_ADDR}
+    <<: *common-service
 
   auth-service:
     image: abdelaziz333/auth-service
     build:
       context: ./auth-service
       dockerfile: Dockerfile
+    # ports:
+    #   - "8081:8081"
     expose:
       - "8081"
     environment:
@@ -31,96 +35,82 @@ services:
       SERVICE_NAME: auth-service
       SERVICE_PORT: 8081
       CONSUL_ADDR: ${CONSUL_ADDR}
+      VAULT_TOKEN: ${VAULT_TOKEN}
+    <<: *common-service
+#
+#  notification-service:
+#    image: abdelaziz333/notification-service
+#    build:
+#      context: ./notification-service
+#      dockerfile: Dockerfile
+#    expose:
+#      - "8082"
+#    environment:
+#      APP_ENV: docker
+#      SERVICE_NAME: notification-service
+#      SERVICE_PORT: 8082
 #      VAULT_ADDR: ${VAULT_ADDR}
-      VAULT_TOKEN: ${VAULT_TOKEN} # should be injected as docker secret I tink
-#      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET}
-#      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET}
-#      POSTGRES_HOST: auth-postgres
-#      POSTGRES_DB: ${AUTH_POSTGRES_DB}
-#      POSTGRES_PORT: 5432
-#      POSTGRES_SSLMODE: ${AUTH_POSTGRES_SSLMODE}
-    depends_on:
-      auth-postgres:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
-    <<: *common-service
-
-  notification-service:
-    image: abdelaziz333/notification-service
-    build:
-      context: ./notification-service
-      dockerfile: Dockerfile
-    expose:
-      - "8082"
-    environment:
-      APP_ENV: docker
-      SERVICE_NAME: notification-service
-      SERVICE_PORT: 8082
-      VAULT_ADDR: ${VAULT_ADDR}
-      VAULT_TOKEN: ${VAULT_TOKEN}
-      CONSUL_ADDR: ${CONSUL_ADDR}
-    depends_on:
-      kafka:
-        condition: service_healthy
-    <<: *common-service
-
-  sales-service:
-    image: abdelaziz333/sales-service
-    build:
-      context: ./sales-service
-      dockerfile: Dockerfile
-    expose:
-      - "8083"
-    environment:
-      APP_ENV: docker
-      SERVICE_NAME: sales-service
-      SERVICE_PORT: 8083
-      VAULT_ADDR: ${VAULT_ADDR}
-      VAULT_TOKEN: ${VAULT_TOKEN}
-      CONSUL_ADDR: ${CONSUL_ADDR}
-    depends_on:
-      kafka:
-        condition: service_healthy
-    <<: *common-service
-
-  finance-service:
-    image: abdelaziz333/finance-service
-    build:
-      context: ./finance-service
-      dockerfile: Dockerfile
-    expose:
-      - "8084"
-    environment:
-      APP_ENV: docker
-      SERVICE_NAME: finance-service
-      SERVICE_PORT: 8084
-      VAULT_ADDR: ${VAULT_ADDR}
-      VAULT_TOKEN: ${VAULT_TOKEN}
-      CONSUL_ADDR: ${CONSUL_ADDR}
-    depends_on:
-      kafka:
-        condition: service_healthy
-    <<: *common-service
-
-  inventory-service:
-    image: abdelaziz333/inventory-service
-    build:
-      context: ./inventory-service
-      dockerfile: Dockerfile
-    expose:
-      - "8085"
-    environment:
-      APP_ENV: docker
-      SERVICE_NAME: inventory-service
-      SERVICE_PORT: 8085
-      VAULT_ADDR: ${VAULT_ADDR}
-      VAULT_TOKEN: ${VAULT_TOKEN}
-      CONSUL_ADDR: ${CONSUL_ADDR}
-    depends_on:
-      kafka:
-        condition: service_healthy
-    <<: *common-service
+#      VAULT_TOKEN: ${VAULT_TOKEN}
+#      CONSUL_ADDR: ${CONSUL_ADDR}
+#    <<: *common-service
+#
+#  sales-service:
+#    image: abdelaziz333/sales-service
+#    build:
+#      context: ./sales-service
+#      dockerfile: Dockerfile
+#    expose:
+#      - "8083"
+#    environment:
+#      APP_ENV: docker
+#      SERVICE_NAME: sales-service
+#      SERVICE_PORT: 8083
+#      VAULT_ADDR: ${VAULT_ADDR}
+#      VAULT_TOKEN: ${VAULT_TOKEN}
+#      CONSUL_ADDR: ${CONSUL_ADDR}
+#    <<: *common-service
+#
+#  finance-service:
+#    image: abdelaziz333/finance-service
+#    build:
+#      context: ./finance-service
+#      dockerfile: Dockerfile
+#    expose:
+#      - "8084"
+#    environment:
+#      APP_ENV: docker
+#      SERVICE_NAME: finance-service
+#      SERVICE_PORT: 8084
+#      VAULT_ADDR: ${VAULT_ADDR}
+#      VAULT_TOKEN: ${VAULT_TOKEN}
+#      CONSUL_ADDR: ${CONSUL_ADDR}
+#    depends_on:
+#      consul:
+#        condition: service_healthy
+#      vault:
+#        condition: service_started
+#    <<: *common-service
+#
+#  inventory-service:
+#    image: abdelaziz333/inventory-service
+#    build:
+#      context: ./inventory-service
+#      dockerfile: Dockerfile
+#    expose:
+#      - "8085"
+#    environment:
+#      APP_ENV: docker
+#      SERVICE_NAME: inventory-service
+#      SERVICE_PORT: 8085
+#      VAULT_ADDR: ${VAULT_ADDR}
+#      VAULT_TOKEN: ${VAULT_TOKEN}
+#      CONSUL_ADDR: ${CONSUL_ADDR}
+#    depends_on:
+#      consul:
+#        condition: service_healthy
+#      vault:
+#        condition: service_started
+#    <<: *common-service
 
   auth-postgres:
     image: postgres:16-alpine
@@ -193,6 +183,7 @@ volumes:
 #  sales_postgres_data:
 #  finance_postgres_data:
 #  inventory_postgres_data:
+
 
 networks:
   erp-net:

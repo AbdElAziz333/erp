@@ -1,7 +1,7 @@
 package server
 
 import (
-	"auth-service/internal/security"
+	"inventory-service/internal/security"
 	"net/http"
 	"strings"
 

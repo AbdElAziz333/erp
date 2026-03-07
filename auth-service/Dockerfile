@@ -1,22 +1,20 @@
 #-----------------Build Stage--------------
-FROM golang:1.25.0-alpine AS builder
+FROM golang:1.25.6-alpine AS builder
 
 WORKDIR /app
 
-# ENV CGO_ENABLED=0 GOOS=linux GOARCH=amd64
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=amd64
 
-COPY go.mod go.sum ./
+COPY go.* ./
 RUN go mod download
 
 COPY . .
 RUN go build -o app ./cmd/auth-service
 
 #---------Runtime Stage--------------
-FROM alpine:3.21
+FROM scratch
 
 WORKDIR /app
-
-RUN apk add --no-cache ca-certificates tzdata
 
 COPY --from=builder /app/app .
 

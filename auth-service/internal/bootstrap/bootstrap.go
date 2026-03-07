@@ -2,11 +2,11 @@ package bootstrap
 
 import (
 	"auth-service/internal/app"
+	"auth-service/internal/auth"
 	"auth-service/internal/config"
 	"auth-service/internal/configloader"
 	"auth-service/internal/database"
 	"auth-service/internal/discovery"
-	"auth-service/internal/kafka"
 	"auth-service/internal/secrets"
 	"auth-service/internal/security"
 	"auth-service/internal/server"
@@ -31,8 +31,6 @@ func New() (*app.App, error) {
 		Port: servicePort,
 	}
 
-	kafkaProducer := kafka.NewProducer(cfg.Kafka)
-
 	vaultClient, err := secrets.NewVaultClient(cfg.Vault)
 	if err != nil {
 		return nil, err
@@ -50,15 +48,20 @@ func New() (*app.App, error) {
 
 	jwtService := security.NewJWTService(jwtCreds)
 
+	// repositories
 	userRepo := user.NewRepository(db)
+
+	authService := auth.NewService(userRepo, jwtService)
+	authHandler := auth.NewHandler(authService)
+
 	userService := user.NewService(userRepo, jwtService)
 	userHandler := user.NewHandler(userService)
-	router := server.NewRouter(userHandler, jwtService)
+
+	router := server.NewRouter(authHandler, userHandler)
 
 	return app.New(app.Dependencies{
 		Config:       *cfg,
 		Router:       router,
 		ConsulClient: consulClient,
-		Kafka:        kafkaProducer,
 	})
 }

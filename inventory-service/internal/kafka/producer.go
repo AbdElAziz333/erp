@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"auth-service/internal/config"
+	"inventory-service/internal/config"
 
 	"github.com/segmentio/kafka-go"
 )
