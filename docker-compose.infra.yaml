@@ -114,6 +114,13 @@ services:
       retries: 10
       start_period: 40s
 
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+    <<: *common-service
+
 volumes:
   vault_data:
   consul_data:

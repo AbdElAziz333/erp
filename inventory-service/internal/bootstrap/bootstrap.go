@@ -1,68 +1,53 @@
 package bootstrap
 
 import (
-	"inventory-service/internal/app"
-	"inventory-service/internal/config"
-	"inventory-service/internal/configloader"
-	"inventory-service/internal/database"
-	"inventory-service/internal/discovery"
-	"inventory-service/internal/kafka"
-	"inventory-service/internal/product"
-	"inventory-service/internal/secrets"
-	"inventory-service/internal/security"
 	"inventory-service/internal/server"
+	"erp/pkg/app"
+	"erp/pkg/redis"
+	"fmt"
+
+	"erp/pkg/config"
+	"erp/pkg/configloader"
+	"erp/pkg/consul"
+	"erp/pkg/database"
+	"erp/pkg/vault"
 )
 
 func New() (*app.App, error) {
 	serviceName, servicePort, consulAddr := configloader.LoadEnv()
 
-	consulClient, err := discovery.NewConsulClient(consulAddr)
+	registry, err := consul.New(consulAddr)
 	if err != nil {
-		return nil, err
-	}
+        return nil, fmt.Errorf("failed to initialize registry: %w", err)
+    }
 
-	cfg, err := configloader.LoadFromConsul(consulClient)
+	cfg, err := configloader.LoadFromConsul(serviceName, registry)
 	if err != nil {
-		return nil, err
-	}
+        return nil, fmt.Errorf("failed to load config from consul: %w", err)
+    }
 
 	cfg.Service = config.ServiceConfig{
 		Name: serviceName,
 		Port: servicePort,
 	}
+	cfg.Consul = config.ConsulConfig{
+		Addr: consulAddr,
+	}
 
-	kafkaProducer := kafka.NewProducer(cfg.Kafka)
-
-	vaultClient, err := secrets.NewVaultClient(cfg.Vault)
+	vClient, _ := vault.NewClient(cfg.Vault)
+	
+	db, err := database.NewPostgres(cfg.Service.Name, cfg.Postgres, vClient)
+	
+	rdb, err := redis.NewClient(cfg.Service.Name, cfg.Redis, vClient)
 	if err != nil {
 		return nil, err
 	}
 
-	db, err := database.NewPostgres(cfg.Postgres, vaultClient)
-	if err != nil {
-		return nil, err
-	}
-
-	// Auto-migrate tables (Simple way for now)
-	if err := db.AutoMigrate(&product.Category{}, &product.Product{}, &product.Stock{}); err != nil {
-		return nil, err
-	}
-
-	jwtCreds, err := secrets.GetJwtCred(vaultClient)
-	if err != nil {
-		return nil, err
-	}
-	jwtService := security.NewJWTService(jwtCreds)
-
-	productRepo := product.NewRepository(db)
-	productService := product.NewService(productRepo)
-	productHandler := product.NewHandler(productService)
-	router := server.NewRouter(productHandler, jwtService)
+	router := server.NewRouter()
 
 	return app.New(app.Dependencies{
 		Config:       *cfg,
 		Router:       router,
-		ConsulClient: consulClient,
-		Kafka:        kafkaProducer,
+		ConsulRegistry: registry,
 	})
 }

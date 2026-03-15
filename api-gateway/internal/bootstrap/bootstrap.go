@@ -1,29 +1,32 @@
 package bootstrap
 
 import (
-	"api-gateway/internal/app"
-	"api-gateway/internal/config"
-	"api-gateway/internal/configloader"
-	"api-gateway/internal/discovery"
 	"api-gateway/internal/middleware"
 	"api-gateway/internal/proxy"
-	"api-gateway/internal/secrets"
+	"context"
+	"erp/pkg/app"
+	"erp/pkg/config"
+	"erp/pkg/configloader"
+	"erp/pkg/consul"
+	"erp/pkg/vault"
+	"fmt"
 
 	"github.com/gin-gonic/gin"
 )
 
 func New() (*app.App, error) {
+	ctx := context.Background()
 	serviceName, servicePort, consulAddr := configloader.LoadEnv()
 
-	consulClient, err := discovery.NewConsulClient(consulAddr)
+	registry, err := consul.New(consulAddr)
 	if err != nil {
-		return nil, err
-	}
+        return nil, fmt.Errorf("failed to initialize registry: %w", err)
+    }
 
-	cfg, err := configloader.LoadFromConsul(consulClient)
+	cfg, err := configloader.LoadFromConsul(serviceName, registry)
 	if err != nil {
-		return nil, err
-	}
+        return nil, fmt.Errorf("failed to load config from consul: %w", err)
+    }
 
 	cfg.Service = config.ServiceConfig{
 		Name: serviceName,
@@ -33,17 +36,11 @@ func New() (*app.App, error) {
 		Addr: consulAddr,
 	}
 
-	vaultClient, err := secrets.NewVaultClient(cfg.Vault)
-	if err != nil {
-		return nil, err
-	}
+	vClient, _ := vault.NewClient(cfg.Vault)
 
-	jwtCreds, err := secrets.GetJwtCred(vaultClient)
-	if err != nil {
-		return nil, err
-	}
+	jwtCreds, err := vClient.GetJWTCreds(ctx, cfg.Service.Name)
 
-	authServiceAddr, err := discovery.ResolveService(consulClient, "auth-service")
+	authServiceAddr, err := registry.Resolve("auth-service")
 	if err != nil {
 		return nil, err
 	}
@@ -59,24 +56,15 @@ func New() (*app.App, error) {
 
 	users := router.Group("/api/users")
 	users.GET("/current", middleware.AccessTokenMiddleware(jwtCreds), proxy.ReverseProxy("/api/users", "/api/users", authServiceAddr))
-	//users.GET("/", middleware.AccessTokenMiddleware(jwtCreds), proxy.ReverseProxy("/api/users", "/api/users", authServiceAddr))
 	users.GET("/", proxy.ReverseProxy("/api/users", "/api/users", authServiceAddr))
-	//users.GET("/:id", middleware.AccessTokenMiddleware(jwtCreds), proxy.ReverseProxy("/api/users", "/api/users", authServiceAddr))
 	users.GET("/:id", proxy.ReverseProxy("/api/users", "/api/users", authServiceAddr))
 	users.PATCH("/update/properties", middleware.AccessTokenMiddleware(jwtCreds), proxy.ReverseProxy("/api/users", "/api/users", authServiceAddr))
 	users.PATCH("/update/password", middleware.AccessTokenMiddleware(jwtCreds), proxy.ReverseProxy("/api/users", "/api/users", authServiceAddr))
-	//users.DELETE("/:id", middleware.AccessTokenMiddleware(jwtCreds), proxy.ReverseProxy("/api/users", "/api/users", authServiceAddr))
 	users.DELETE("/:id", proxy.ReverseProxy("/api/users", "/api/users", authServiceAddr))
-
-	// router.Any("/api/auth/*path", proxy.ReverseProxy("/api/auth", "/api/auth", authServiceAddr))
-	// router.Any("/api/users/*path", proxy.ReverseProxy("/api/users", "/api/users", authServiceAddr))
-
-	// protected := router.Group("/api/auth")
-	// protected.Use(middleware.AuthMiddleware(jwtCreds))
 
 	return app.New(app.Dependencies{
 		Config:       *cfg,
-		ConsulClient: consulClient,
+		ConsulRegistry: registry,
 		Router:       router,
 	})
 }

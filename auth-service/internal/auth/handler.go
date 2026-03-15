@@ -18,6 +18,7 @@ func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	routes := r.Group("")
 
 	routes.POST("/signup", h.Signup)
+	routes.POST("/verify-otp", h.VerifyOTP)
 	routes.POST("/login", h.Login)
 	routes.POST("/refresh", h.RefreshToken)
 	routes.POST("/logout", h.Logout)
@@ -34,7 +35,7 @@ func (h *Handler) Signup(ctx *gin.Context) {
 		return
 	}
 
-	user, err := h.service.Signup(ctx, &r)
+	userId, err := h.service.Signup(ctx, &r)
 
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{
@@ -45,8 +46,25 @@ func (h *Handler) Signup(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusCreated, gin.H{
-		"success": "User " + user.FullName + " Signed in Successfully",
+		"success": "User ID: " + string(userId),
 	})
+}
+
+func (h *Handler) VerifyOTP(ctx *gin.Context) {
+	var r VerifyOTPRequest
+
+	if err := ctx.ShouldBindJSON(&r); err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{
+			"error": "Invalid request body",
+		})
+	}
+
+	err := h.service.VerifyOTP(ctx, &r)
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, gin.H{
+			"error": err,
+		})
+	}
 }
 
 func (h *Handler) Login(ctx *gin.Context) {

@@ -1,0 +1,9 @@
+go 1.25.6
+
+use (
+	./api-gateway
+	./auth-service
+	./inventory-service
+	./notification-service
+	./pkg
+)

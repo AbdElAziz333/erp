@@ -18,6 +18,6 @@ WORKDIR /app
 
 COPY --from=builder /app/app .
 
-EXPOSE 8085
+EXPOSE 8083
 
 CMD ["./app"]

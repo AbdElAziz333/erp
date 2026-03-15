@@ -2,9 +2,12 @@ spring:
   application:
     name: sales-service
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serialization.JsonSerializer
     template:
       default-topic: notifications
+
+server:
+  port: 8084

@@ -1,0 +1,29 @@
+CREATE TABLE IF NOT EXISTS product (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(255) NOT NULL,
+    description TEXT NOT NULL,
+    base_price DECIMAL(12, 2) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMPTZ 
+);
+
+CREATE TABLE IF NOT EXISTS stock (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    quantity_on_hand INT NOT NULL,
+    quantity_reversed INT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMPTZ
+);
+
+CREATE TABLE IF NOT EXISTS stock_ledger (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    change_amount INTEGER NOT NULL,
+    reason VARCHAR NOT NULL,
+    reference_id UUID NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMPTZ
+);
+

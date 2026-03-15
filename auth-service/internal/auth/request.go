@@ -7,6 +7,12 @@ type SignupRequest struct {
 	Role     string `json:"role"`
 }
 
+type VerifyOTPRequest struct {
+	VerificationID string
+	OTP string
+	UserID uint64
+}
+
 type LoginRequest struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`

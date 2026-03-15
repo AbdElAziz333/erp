@@ -3,6 +3,12 @@ x-common-service: &common-service
     - erp-net
   restart: unless-stopped
 
+x-database-healthcheck: &database-healthcheck
+  interval: 10s
+  timeout: 5s
+  retries: 10
+  start_period: 60s
+
 services:
   api-gateway:
     image: abdelaziz333/api-gateway
@@ -11,8 +17,6 @@ services:
       dockerfile: Dockerfile
     ports:
       - "8080:8080"
-    # expose:
-    #   - "8080"
     environment:
       APP_ENV: docker
       SERVICE_NAME: api-gateway
@@ -26,8 +30,6 @@ services:
     build:
       context: ./auth-service
       dockerfile: Dockerfile
-    # ports:
-    #   - "8081:8081"
     expose:
       - "8081"
     environment:
@@ -37,80 +39,75 @@ services:
       CONSUL_ADDR: ${CONSUL_ADDR}
       VAULT_TOKEN: ${VAULT_TOKEN}
     <<: *common-service
-#
-#  notification-service:
-#    image: abdelaziz333/notification-service
-#    build:
-#      context: ./notification-service
-#      dockerfile: Dockerfile
-#    expose:
-#      - "8082"
-#    environment:
-#      APP_ENV: docker
-#      SERVICE_NAME: notification-service
-#      SERVICE_PORT: 8082
-#      VAULT_ADDR: ${VAULT_ADDR}
-#      VAULT_TOKEN: ${VAULT_TOKEN}
-#      CONSUL_ADDR: ${CONSUL_ADDR}
-#    <<: *common-service
-#
-#  sales-service:
-#    image: abdelaziz333/sales-service
-#    build:
-#      context: ./sales-service
-#      dockerfile: Dockerfile
-#    expose:
-#      - "8083"
-#    environment:
-#      APP_ENV: docker
-#      SERVICE_NAME: sales-service
-#      SERVICE_PORT: 8083
-#      VAULT_ADDR: ${VAULT_ADDR}
-#      VAULT_TOKEN: ${VAULT_TOKEN}
-#      CONSUL_ADDR: ${CONSUL_ADDR}
-#    <<: *common-service
-#
-#  finance-service:
-#    image: abdelaziz333/finance-service
-#    build:
-#      context: ./finance-service
-#      dockerfile: Dockerfile
-#    expose:
-#      - "8084"
-#    environment:
-#      APP_ENV: docker
-#      SERVICE_NAME: finance-service
-#      SERVICE_PORT: 8084
-#      VAULT_ADDR: ${VAULT_ADDR}
-#      VAULT_TOKEN: ${VAULT_TOKEN}
-#      CONSUL_ADDR: ${CONSUL_ADDR}
-#    depends_on:
-#      consul:
-#        condition: service_healthy
-#      vault:
-#        condition: service_started
-#    <<: *common-service
-#
-#  inventory-service:
-#    image: abdelaziz333/inventory-service
-#    build:
-#      context: ./inventory-service
-#      dockerfile: Dockerfile
-#    expose:
-#      - "8085"
-#    environment:
-#      APP_ENV: docker
-#      SERVICE_NAME: inventory-service
-#      SERVICE_PORT: 8085
-#      VAULT_ADDR: ${VAULT_ADDR}
-#      VAULT_TOKEN: ${VAULT_TOKEN}
-#      CONSUL_ADDR: ${CONSUL_ADDR}
-#    depends_on:
-#      consul:
-#        condition: service_healthy
-#      vault:
-#        condition: service_started
-#    <<: *common-service
+
+  notification-service:
+   image: abdelaziz333/notification-service
+   build:
+     context: ./notification-service
+     dockerfile: Dockerfile
+   expose:
+     - "8082"
+   environment:
+     APP_ENV: docker
+     SERVICE_NAME: notification-service
+     SERVICE_PORT: 8082
+     VAULT_ADDR: ${VAULT_ADDR}
+     VAULT_TOKEN: ${VAULT_TOKEN}
+     CONSUL_ADDR: ${CONSUL_ADDR}
+   <<: *common-service
+
+  inventory-service:
+    image: abdelaziz333/inventory-service
+    build:
+      context: ./inventory-service
+      dockerfile: Dockerfile
+    expose:
+       - "8083"
+    environment:
+      APP_ENV: docker
+      SERVICE_NAME: inventory-service
+      SERVICE_PORT: 8083
+      VAULT_ADDR: ${VAULT_ADDR}
+      VAULT_TOKEN: ${VAULT_TOKEN}
+      CONSUL_ADDR: ${CONSUL_ADDR}
+    <<: *common-service
+
+  sales-service:
+   image: abdelaziz333/sales-service
+   build:
+     context: ./sales-service
+     dockerfile: Dockerfile
+   expose:
+     - "8084"
+   environment:
+     APP_ENV: docker
+     SERVICE_NAME: sales-service
+     SERVICE_PORT: 8084
+     VAULT_ADDR: ${VAULT_ADDR}
+     VAULT_TOKEN: ${VAULT_TOKEN}
+     CONSUL_ADDR: ${CONSUL_ADDR}
+   <<: *common-service
+
+  finance-service:
+   image: abdelaziz333/finance-service
+   build:
+     context: ./finance-service
+     dockerfile: Dockerfile
+   expose:
+     - "8085"
+   environment:
+     APP_ENV: docker
+     SERVICE_NAME: finance-service
+     SERVICE_PORT: 8085
+     VAULT_ADDR: ${VAULT_ADDR}
+     VAULT_TOKEN: ${VAULT_TOKEN}
+     CONSUL_ADDR: ${CONSUL_ADDR}
+   depends_on:
+     consul:
+       condition: service_healthy
+     vault:
+       condition: service_started
+   <<: *common-service
 
   auth-postgres:
     image: postgres:16-alpine
@@ -130,60 +127,120 @@ services:
       retries: 10
     <<: *common-service
 
-#  sales-postgres:
-#    image: postgres:16-alpine
-#    volumes:
-#      - sales_postgres_data:/var/lib/postgresql/data
-#    environment:
-#      POSTGRES_DB: ${SALES_POSTGRES_DB}
-#      POSTGRES_USER: ${SALES_POSTGRES_USER}
-#      POSTGRES_PASSWORD: ${SALES_POSTGRES_PASSWORD}
-#    healthcheck:
-#      test: [ "CMD-SHELL", "pg_isready -U ${SALES_POSTGRES_USER} -d ${SALES_POSTGRES_DB}" ]
-#      interval: 10s
-#      timeout: 5s
-#      start_period: 60s
-#      retries: 10
-#    <<: *common-service
-#
-#  finance-postgres:
-#    image: postgres:16-alpine
-#    volumes:
-#      - finance_postgres_data:/var/lib/postgresql/data
-#    environment:
-#      POSTGRES_DB: ${FINANCE_POSTGRES_DB}
-#      POSTGRES_USER: ${FINANCE_POSTGRES_USER}
-#      POSTGRES_PASSWORD: ${FINANCE_POSTGRES_PASSWORD}
-#    healthcheck:
-#      test: [ "CMD-SHELL", "pg_isready -U ${FINANCE_POSTGRES_USER} -d ${FINANCE_POSTGRES_DB}" ]
-#      interval: 10s
-#      timeout: 5s
-#      start_period: 60s
-#      retries: 10
-#    <<: *common-service
-#
-#  inventory-postgres:
-#    image: postgres:16-alpine
-#    volumes:
-#      - inventory_postgres_data:/var/lib/postgresql/data
-#    environment:
-#      POSTGRES_DB: ${INVENTORY_POSTGRES_DB}
-#      POSTGRES_USER: ${INVENTORY_POSTGRES_USER}
-#      POSTGRES_PASSWORD: ${INVENTORY_POSTGRES_PASSWORD}
-#    healthcheck:
-#      test: [ "CMD-SHELL", "pg_isready -U ${INVENTORY_POSTGRES_USER} -d ${INVENTORY_POSTGRES_DB}" ]
-#      interval: 10s
-#      timeout: 5s
-#      start_period: 60s
-#      retries: 10
-#    <<: *common-service
+  inventory-postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    volumes:
+      - inventory_postgres_data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: ${INVENTORY_POSTGRES_DB}
+      POSTGRES_USER: ${INVENTORY_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${INVENTORY_POSTGRES_PASSWORD}
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${INVENTORY_POSTGRES_USER} -d ${INVENTORY_POSTGRES_DB}" ]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 10
+    <<: *common-service
 
+  sales-postgres:
+   image: postgres:16-alpine
+   volumes:
+     - sales_postgres_data:/var/lib/postgresql/data
+   environment:
+     POSTGRES_DB: ${SALES_POSTGRES_DB}
+     POSTGRES_USER: ${SALES_POSTGRES_USER}
+     POSTGRES_PASSWORD: ${SALES_POSTGRES_PASSWORD}
+   healthcheck:
+     test: [ "CMD-SHELL", "pg_isready -U ${SALES_POSTGRES_USER} -d ${SALES_POSTGRES_DB}" ]
+     interval: 10s
+     timeout: 5s
+     start_period: 60s
+     retries: 10
+   <<: *common-service
+
+  finance-postgres:
+   image: postgres:16-alpine
+   volumes:
+     - finance_postgres_data:/var/lib/postgresql/data
+   environment:
+     POSTGRES_DB: ${FINANCE_POSTGRES_DB}
+     POSTGRES_USER: ${FINANCE_POSTGRES_USER}
+     POSTGRES_PASSWORD: ${FINANCE_POSTGRES_PASSWORD}
+   healthcheck:
+     test: [ "CMD-SHELL", "pg_isready -U ${FINANCE_POSTGRES_USER} -d ${FINANCE_POSTGRES_DB}" ]
+     interval: 10s
+     timeout: 5s
+     start_period: 60s
+     retries: 10
+   <<: *common-service
+
+  auth-redis:
+    image: redis:8.4.0-alpine
+    environment:
+      REDISCLI_USER: ${AUTH_REDIS_USER}
+      REDISCLI_PASSWORD: ${AUTH_REDIS_PASSWORD}
+    volumes:
+      - auth_redis_data:/data
+      - ./config/redis/auth_redis.conf:/usr/local/etc/redis/redis.conf
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    <<: *common-service
+    healthcheck:
+      test: ["CMD", "redis-cli", "PING"]
+      <<: *database-healthcheck
+
+  inventory-redis:
+    image: redis:8.4.0-alpine
+    environment:
+      REDISCLI_USER: ${INVENTORY_REDIS_USER}
+      REDISCLI_PASSWORD: ${INVENTORY_REDIS_PASSWORD}
+    volumes:
+      - inventory_redis_data:/data
+      - ./config/redis/inventory_redis.conf:/usr/local/etc/redis/redis.conf
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    <<: *common-service
+    healthcheck:
+      test: ["CMD", "redis-cli", "PING"]
+      <<: *database-healthcheck
+
+  sales-redis:
+    image: redis:8.4.0-alpine
+    environment:
+      REDISCLI_USER: ${SALES_REDIS_USER}
+      REDISCLI_PASSWORD: ${SALES_REDIS_PASSWORD}
+    volumes:
+      - sales_redis_data:/data
+      - ./config/redis/sales_redis.conf:/usr/local/etc/redis/redis.conf
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    <<: *common-service
+    healthcheck:
+      test: ["CMD", "redis-cli", "PING"]
+      <<: *database-healthcheck
+
+  finance-redis:
+    image: redis:8.4.0-alpine
+    environment:
+      REDISCLI_USER: ${FINANCE_REDIS_USER}
+      REDISCLI_PASSWORD: ${FINANCE_REDIS_PASSWORD}
+    volumes:
+      - finance_redis_data:/data
+      - ./config/redis/finance_redis.conf:/usr/local/etc/redis/redis.conf
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    <<: *common-service
+    healthcheck:
+      test: ["CMD", "redis-cli", "PING"]
+      <<: *database-healthcheck
 volumes:
   auth_postgres_data:
-#  sales_postgres_data:
-#  finance_postgres_data:
-#  inventory_postgres_data:
-
+  inventory_postgres_data:
+  sales_postgres_data:
+  finance_postgres_data:
+  auth_redis_data:
+  inventory_redis_data:
+  sales_redis_data:
+  finance_redis_data:
 
 networks:
   erp-net:

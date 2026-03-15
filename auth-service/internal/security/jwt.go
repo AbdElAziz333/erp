@@ -1,7 +1,7 @@
 package security
 
 import (
-	"auth-service/internal/secrets"
+	"erp/pkg/vault"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -17,7 +17,7 @@ type JWTService struct {
 	refreshSecret []byte
 }
 
-func NewJWTService(creds *secrets.JwtCred) *JWTService {
+func NewJWTService(creds *vault.JWTCred) *JWTService {
 	return &JWTService{
 		accessSecret:  []byte(creds.AccessTokenSecret),
 		refreshSecret: []byte(creds.RefreshTokenSecret),

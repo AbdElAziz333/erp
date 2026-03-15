@@ -1,18 +1,25 @@
 package auth
 
 import (
+	"auth-service/internal/broker"
+	"auth-service/internal/otp"
 	"auth-service/internal/security"
 	"auth-service/internal/user"
 	"context"
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
+	"github.com/redis/go-redis/v9"
 	"golang.org/x/crypto/bcrypt"
+	"github.com/segmentio/kafka-go"
+
 )
 
 type Service interface {
-	Signup(ctx context.Context, r *SignupRequest) (UserDto, error)
+	Signup(ctx context.Context, r *SignupRequest) (uint64, error)
+	VerifyOTP(ctx context.Context, r *VerifyOTPRequest) (error)
 	Login(ctx context.Context, r *LoginRequest) (LoginResponse, error)
 	Logout(ctx context.Context) error
 	RefreshToken(ctx context.Context, token string) (LoginResponse, error)
@@ -21,32 +28,78 @@ type Service interface {
 type service struct {
 	repo       user.Repository
 	jwtService *security.JWTService
+	otpService *otp.Service
+	redisClient *redis.Client
+	kafkaClient *kafka.Client
 }
 
-func NewService(repo user.Repository, jwtService *security.JWTService) Service {
+func NewService(repo user.Repository, jwtService *security.JWTService, otpService *otp.Service, redisClient *redis.Client) Service {
 	return &service{
 		repo:       repo,
 		jwtService: jwtService,
+		otpService: otpService,
+		redisClient: redisClient,
 	}
 }
 
-func (s *service) Signup(ctx context.Context, r *SignupRequest) (UserDto, error) {
+func (s *service) Signup(ctx context.Context, r *SignupRequest) (uint64, error) {
 	if s.repo.ExistsByEmail(ctx, r.Email) {
-		return UserDto{}, errors.New("user already exists")
+		return 0, errors.New("user already exists")
 	}
 
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(r.Password), 12)
 	if err != nil {
-		return UserDto{}, err
+		return 0, err
 	}
 
 	user := NewMapper().SignUpRequestToUser(*r, string(hashedPassword))
-	result, err := s.repo.Create(ctx, user)
+	user.IsActive = false
+	user.EmailVerified = false
 
-	return UserDto{
-		ID:       uint64(result.RowsAffected),
-		FullName: r.FullName,
-	}, nil
+	userIdStr := string(user.ID)
+
+	result, err := s.repo.Create(ctx, user)
+	if err != nil {
+		return 0, err
+	}
+
+	otp, err := s.otpService.GenerateOTP()
+	if err != nil {
+		return 0, err
+	}
+	//TODO: we could hash otp before storing it and compare hashes..
+	// verificationId := s.otpService.GenerateVerificationId()
+
+	//send event to kafka
+	kafka.NewProducer()
+
+	s.redisClient.Set(ctx, "otp:user:" + userIdStr, otp, time.Duration(time.Minute * 10))
+
+	return user.ID, nil
+}
+
+func (s *service) VerifyOTP(ctx context.Context, r *VerifyOTPRequest) error {
+	userIdStr := string(r.UserID)
+
+	otp := s.redisClient.Get(ctx, "otp:" + userIdStr)
+
+	if otp == nil {
+		return fmt.Errorf("expired OTP")
+	}
+
+	if otp.Val() != r.OTP {
+		return fmt.Errorf("invalid OTP")
+	}
+
+	user, err := s.repo.FindById(ctx, r.UserID)
+	if err != nil {
+		return err
+	}
+
+	user.IsActive = true
+	user.EmailVerified = true
+	s.redisClient.Del(ctx, "otp:" + userIdStr)
+	return nil
 }
 
 func (s *service) Login(ctx context.Context, r *LoginRequest) (LoginResponse, error) {
