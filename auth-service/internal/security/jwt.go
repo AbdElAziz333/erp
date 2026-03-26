@@ -5,10 +5,11 @@ import (
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 )
 
 type AccessTokenInput struct {
-	UserID uint64
+	UserID uuid.UUID
 	Role   string
 }
 
@@ -25,7 +26,7 @@ func NewJWTService(creds *vault.JWTCred) *JWTService {
 }
 
 type Claims struct {
-	UserID uint64 `json:"sub"`
+	UserID uuid.UUID `json:"sub"`
 	Role   string `json:"role"`
 	jwt.RegisteredClaims
 }
@@ -45,7 +46,7 @@ func (s *JWTService) GenerateAccessToken(in AccessTokenInput) (string, error) {
 	return token.SignedString(s.accessSecret)
 }
 
-func (s *JWTService) GenerateRefreshToken(userId uint64) (string, error) {
+func (s *JWTService) GenerateRefreshToken(userId uuid.UUID) (string, error) {
 	claims := Claims{
 		UserID: userId,
 		RegisteredClaims: jwt.RegisteredClaims{

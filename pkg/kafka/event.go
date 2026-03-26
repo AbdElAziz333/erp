@@ -1,10 +1,13 @@
 package kafka
 
 type UserSignedupEvent struct {
-	UserID int
-	Email int
+	OTP string `json:"otp"`
+	Email string `json:"email"`
+	Type string `json:"type"`
 }
 
 type VerifiedOTPEvent struct {
-
+	Email string `json:"email"`
+	Fullname string `json:"fullname"`
+	Type string `json:"type"`
 }

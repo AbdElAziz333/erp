@@ -23,7 +23,7 @@ func New() (*app.App, error) {
         return nil, fmt.Errorf("failed to initialize registry: %w", err)
     }
 
-	cfg, err := configloader.LoadFromConsul(serviceName, registry)
+	cfg, err := configloader.LoadFromConsul(serviceName, registry, configloader.WithVault())
 	if err != nil {
         return nil, fmt.Errorf("failed to load config from consul: %w", err)
     }
@@ -45,9 +45,25 @@ func New() (*app.App, error) {
 		return nil, err
 	}
 
+	inventoryServiceAddr, err := registry.Resolve("inventory-service")
+	if err != nil {
+		return nil, err
+	}
+
+	// salesServiceAddr, err := registry.Resolve("sales-service")
+	// if err != nil {
+	// 	return nil, err
+	// }
+
+	// financeServiceAddr, err := registry.Resolve("finance-service")
+	// if err != nil {
+	// 	return nil, err
+	// }
+
 	router := gin.Default()
 
 	auth := router.Group("/api/auth")
+
 	auth.POST("/signup", proxy.ReverseProxy("/api/auth", "/api/auth", authServiceAddr))
 	auth.POST("/login", proxy.ReverseProxy("/api/auth", "/api/auth", authServiceAddr))
 
@@ -61,6 +77,20 @@ func New() (*app.App, error) {
 	users.PATCH("/update/properties", middleware.AccessTokenMiddleware(jwtCreds), proxy.ReverseProxy("/api/users", "/api/users", authServiceAddr))
 	users.PATCH("/update/password", middleware.AccessTokenMiddleware(jwtCreds), proxy.ReverseProxy("/api/users", "/api/users", authServiceAddr))
 	users.DELETE("/:id", proxy.ReverseProxy("/api/users", "/api/users", authServiceAddr))
+
+	product := router.Group("/api/products")
+
+	product.GET("/", proxy.ReverseProxy("/api/products", "/api/products", inventoryServiceAddr))
+	product.GET("/:id", proxy.ReverseProxy("/api/products", "/api/products", inventoryServiceAddr))
+	product.POST("/", proxy.ReverseProxy("/api/products", "/api/products", inventoryServiceAddr))
+	product.PUT("/:id", proxy.ReverseProxy("/api/products", "/api/products", inventoryServiceAddr))
+
+	stock := router.Group("/api/stocks")
+
+	stock.GET("/:sku", proxy.ReverseProxy("/api/stocks", "/api/stocks", inventoryServiceAddr))
+	stock.GET("/:sku/ledger", proxy.ReverseProxy("/api/stocks", "/api/stocks", inventoryServiceAddr))
+	stock.POST("/reserve", proxy.ReverseProxy("/api/stocks", "/api/stocks", inventoryServiceAddr))
+	stock.POST("/adjust", proxy.ReverseProxy("/api/stocks", "/api/stocks", inventoryServiceAddr))
 
 	return app.New(app.Dependencies{
 		Config:       *cfg,

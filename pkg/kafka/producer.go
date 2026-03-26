@@ -5,31 +5,34 @@ import (
 	"encoding/json"
 	"erp/pkg/config"
 
-	sKafka "github.com/segmentio/kafka-go"
+	"github.com/segmentio/kafka-go"
 )
 
 type Producer struct {
-	writer *sKafka.Writer
+	writer *kafka.Writer
 }
 
 func NewProducer(cfg config.KafkaConfig) *Producer {
 	return &Producer{
-		writer: &sKafka.Writer{
-			Addr: sKafka.TCP(cfg.Broker),
-			Topic: cfg.Topic,
-			Balancer: &sKafka.LeastBytes{},
+		writer: &kafka.Writer{
+			Addr: kafka.TCP(cfg.Broker),
+			// Leave Topic empty here to allow dynamic per-message routing
+			Balancer: &kafka.LeastBytes{},
+			Async: true,
 		},
 	}
 }
 
-func (p *Producer) Send(ctx context.Context, event interface{}) error {
+func (p *Producer) Send(ctx context.Context, topic string, key string, event any) error {
 	data, err := json.Marshal(event)
 	if err != nil {
 		return err
 	}
 
 	return p.writer.WriteMessages(ctx,
-	sKafka.Message{
+	kafka.Message{
+		Topic: topic,
+		Key: []byte(key),
 		Value: data,
 	})
 }

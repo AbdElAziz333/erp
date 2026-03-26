@@ -1,15 +1,15 @@
 package bootstrap
 
 import (
-	"inventory-service/internal/server"
 	"erp/pkg/app"
-	"erp/pkg/redis"
 	"fmt"
+	"inventory-service/internal/server"
+	"inventory-service/internal/inventory"
 
 	"erp/pkg/config"
 	"erp/pkg/configloader"
 	"erp/pkg/consul"
-	"erp/pkg/database"
+	"erp/pkg/postgres"
 	"erp/pkg/vault"
 )
 
@@ -18,13 +18,19 @@ func New() (*app.App, error) {
 
 	registry, err := consul.New(consulAddr)
 	if err != nil {
-        return nil, fmt.Errorf("failed to initialize registry: %w", err)
-    }
+		return nil, fmt.Errorf("failed to initialize registry: %w", err)
+	}
 
-	cfg, err := configloader.LoadFromConsul(serviceName, registry)
+	cfg, err := configloader.LoadFromConsul(
+		serviceName, 
+		registry,
+		configloader.WithPostgres(),
+		configloader.WithVault(),
+		// configloader.WithKafka(),
+	)
 	if err != nil {
-        return nil, fmt.Errorf("failed to load config from consul: %w", err)
-    }
+		return nil, fmt.Errorf("failed to load config from consul: %w", err)
+	}
 
 	cfg.Service = config.ServiceConfig{
 		Name: serviceName,
@@ -35,19 +41,25 @@ func New() (*app.App, error) {
 	}
 
 	vClient, _ := vault.NewClient(cfg.Vault)
-	
-	db, err := database.NewPostgres(cfg.Service.Name, cfg.Postgres, vClient)
-	
-	rdb, err := redis.NewClient(cfg.Service.Name, cfg.Redis, vClient)
-	if err != nil {
-		return nil, err
-	}
 
-	router := server.NewRouter()
+	db, err := database.NewPostgres(cfg.Service.Name, cfg.Postgres, vClient)
+
+	// rdb, err := redis.NewClient(cfg.Service.Name, cfg.Redis, vClient)
+	// if err != nil {
+	// 	return nil, err
+	// }
+
+	inventoryRepo := inventory.NewRepository(db)
+
+	inventoryService := inventory.NewService(inventoryRepo)
+
+	inventoryHandler := inventory.NewHandler(inventoryService)
+
+	router := server.NewRouter(inventoryHandler)
 
 	return app.New(app.Dependencies{
-		Config:       *cfg,
-		Router:       router,
+		Config:         *cfg,
+		Router:         router,
 		ConsulRegistry: registry,
 	})
 }

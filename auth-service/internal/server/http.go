@@ -1,7 +1,6 @@
 package server
 
 import (
-	"auth-service/internal/auth"
 	"auth-service/internal/user"
 	"net/http"
 
@@ -9,18 +8,18 @@ import (
 )
 
 func NewRouter(
-	authHandler *auth.Handler,
 	userHandler *user.Handler,
 ) *gin.Engine {
 	router := gin.New()
 	router.Use(gin.Recovery(), gin.Logger())
 	router.GET("/health", healthHandler)
 
-	authG := router.Group("/api/auth")
-	usersG := router.Group("/api/users")
+	// authG := router.Group("/api/auth")
+	// usersG := router.Group("/api/users")
+	userG := router.Group("/api")
 
-	authHandler.RegisterRoutes(authG)
-	userHandler.RegisterRoutes(usersG)
+	// authHandler.RegisterRoutes(authG)
+	userHandler.RegisterRoutes(userG)
 	return router
 }
 

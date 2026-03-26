@@ -7,6 +7,7 @@ type Config struct {
 	Vault    VaultConfig
 	Consul   ConsulConfig
 	Kafka KafkaConfig
+	Mail MailConfig
 }
 
 type ServiceConfig struct {
@@ -41,7 +42,7 @@ type ConsulConfig struct {
 type KafkaConfig struct {
 	Broker string
 	GroupId string
-	Topic string
+	Topics []string
 }
 
 type MailConfig struct {

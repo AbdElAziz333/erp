@@ -6,6 +6,7 @@ type SecretProvider interface {
     GetPostgresCreds(ctx context.Context, service string) (*PostgresCred, error)
     GetRedisCreds(ctx context.Context, service string) (*RedisCred, error)
     GetJWTCreds(ctx context.Context, service string) (*JWTCred, error)
+    GetMailCreds(ctx context.Context, service string) (*MailCred, error)
 }
 
 type PostgresCred struct {
@@ -21,4 +22,8 @@ type JWTCred struct {
 type RedisCred struct {
     Username string `json:"host"`
     Password string `json:"password"`
+}
+
+type MailCred struct {
+	Password string
 }

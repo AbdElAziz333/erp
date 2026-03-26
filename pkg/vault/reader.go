@@ -44,6 +44,18 @@ func (c *Client) GetJWTCreds(ctx context.Context, service string) (*JWTCred, err
     }, nil
 }
 
+func (c *Client) GetMailCreds(ctx context.Context, service string) (*MailCred, error) {
+    path := fmt.Sprintf("%s/mail", service)
+    data, err := c.readKV(ctx, "erp-system", path)
+    if err != nil {
+        return nil, err
+    }
+
+	return &MailCred{
+		Password: data["mail_password"].(string),
+	}, nil
+}
+
 // Internal helper to reduce boilerplate
 func (c *Client) readKV(ctx context.Context, mount, path string) (map[string]interface{}, error) {
     secret, err := c.api.KVv2(mount).Get(ctx, path)

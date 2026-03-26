@@ -5,16 +5,17 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
 type Repository interface {
 	FindAll(ctx context.Context) ([]User, error)
-	FindById(ctx context.Context, id uint64) (*User, error)
+	FindById(ctx context.Context, id uuid.UUID) (*User, error)
 	FindByEmail(ctx context.Context, email string) (*User, error)
 	Create(ctx context.Context, user *User) (*gorm.DB, error)
 	Update(ctx context.Context, user *User) error
-	DeleteById(ctx context.Context, id uint64) error
+	DeleteById(ctx context.Context, id uuid.UUID) error
 	ExistsByEmail(ctx context.Context, email string) bool
 }
 
@@ -36,7 +37,7 @@ func (r *repository) FindAll(ctx context.Context) ([]User, error) {
 	return users, nil
 }
 
-func (r *repository) FindById(ctx context.Context, id uint64) (*User, error) {
+func (r *repository) FindById(ctx context.Context, id uuid.UUID) (*User, error) {
 	var user User
 
 	if err := r.db.WithContext(ctx).First(&user, id).Error; err != nil {
@@ -69,7 +70,7 @@ func (r *repository) Update(ctx context.Context, user *User) error {
 	return r.db.WithContext(ctx).Save(user).Error
 }
 
-func (r *repository) DeleteById(ctx context.Context, id uint64) error {
+func (r *repository) DeleteById(ctx context.Context, id uuid.UUID) error {
 	return r.db.WithContext(ctx).Delete(&User{}, id).Error
 }
 

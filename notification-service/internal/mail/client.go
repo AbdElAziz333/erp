@@ -1,19 +1,18 @@
 package mail
 
 import (
+	"context"
+	"erp/pkg/config"
+	"erp/pkg/vault"
 	"net/smtp"
-	"notification-service/internal/config"
-	"notification-service/internal/secrets"
-
-	"github.com/hashicorp/vault/api"
 )
 
 type MailClient struct {
 	auth smtp.Auth
 }
 
-func NewClient(cfg config.MailConfig, vault *api.Client) (*MailClient, error) {
-	creds, err := secrets.GetMailCred(vault)
+func NewClient(serviceName string, cfg config.MailConfig, sp vault.SecretProvider) (*MailClient, error) {
+	creds, err := sp.GetMailCreds(context.Background(), serviceName)
 	if err != nil {
 		return nil, err
 	}

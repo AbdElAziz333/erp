@@ -1,8 +1,6 @@
 package bootstrap
 
 import (
-	"auth-service/internal/auth"
-	"auth-service/internal/otp"
 	"auth-service/internal/security"
 	"auth-service/internal/server"
 	"auth-service/internal/user"
@@ -15,8 +13,13 @@ import (
 	"erp/pkg/config"
 	"erp/pkg/configloader"
 	"erp/pkg/consul"
-	"erp/pkg/database"
+	"erp/pkg/postgres"
 	"erp/pkg/vault"
+)
+
+const (
+	TopicSendOTP = "otp.send"
+	TopicUserVerified = "user.verified"
 )
 
 func New() (*app.App, error) {
@@ -28,7 +31,13 @@ func New() (*app.App, error) {
         return nil, fmt.Errorf("failed to initialize registry: %w", err)
     }
 
-	cfg, err := configloader.LoadFromConsul(serviceName, registry)
+	cfg, err := configloader.LoadFromConsul(
+		serviceName, registry, 
+		configloader.WithPostgres(), 
+		configloader.WithRedis(), 
+		configloader.WithVault(), 
+		configloader.WithKafka(),
+	)
 	if err != nil {
         return nil, fmt.Errorf("failed to load config from consul: %w", err)
     }
@@ -43,7 +52,11 @@ func New() (*app.App, error) {
 
 	vClient, _ := vault.NewClient(cfg.Vault)
 
-	kafkaProducer := kafka.NewProducer()
+	// kafka.CreateTopic(cfg.Kafka.Broker, "user.signup", 3)
+	// // kafka.CreateTopic(cfg.Kafka.Broker, "otp.sent", 3)
+	// kafka.CreateTopic(cfg.Kafka.Broker, "user.verified", 3)
+
+	kafkaProducer := kafka.NewProducer(cfg.Kafka)
 	
 	db, err := database.NewPostgres(cfg.Service.Name, cfg.Postgres, vClient)
 	
@@ -55,18 +68,14 @@ func New() (*app.App, error) {
 	jwtCreds, err := vClient.GetJWTCreds(ctx, cfg.Service.Name)
 
 	jwtService := security.NewJWTService(jwtCreds)
-	otpService := otp.NewService()
 
 	// repositories
 	userRepo := user.NewRepository(db)
 
-	authService := auth.NewService(userRepo, jwtService, otpService, rdb)
-	authHandler := auth.NewHandler(authService)
-
-	userService := user.NewService(userRepo, jwtService)
+	userService := user.NewService(userRepo, jwtService, rdb, kafkaProducer)
 	userHandler := user.NewHandler(userService)
 
-	router := server.NewRouter(authHandler, userHandler)
+	router := server.NewRouter(userHandler)
 
 	return app.New(app.Dependencies{
 		Config:       *cfg,

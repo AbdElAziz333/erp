@@ -1,24 +1,28 @@
-package product
+package inventory
 
 import (
 	"context"
 
+	"github.com/google/uuid"
 	"gorm.io/gorm"
 )
 
 type Repository interface {
-	Find(ctx context.Context) ([]Product, error)
-	FindById(ctx context.Context, id string) (*Product, error)
+	FindProducts(ctx context.Context) ([]Product, error)
+	FindById(ctx context.Context, id uuid.UUID) (*Product, error)
 	Create(ctx context.Context, product *Product) (*gorm.DB, error)
 	Update(ctx context.Context, product *Product) error
-	DeleteById(ctx context.Context, id string) error
 }
 
 type repository struct {
 	db *gorm.DB
 }
 
-func (r *repository) FindAll(ctx context.Context) ([]Product, error) {
+func NewRepository(db *gorm.DB) Repository {
+	return &repository{db: db}
+}
+
+func (r *repository) FindProducts(ctx context.Context) ([]Product, error) {
 	var products []Product
 
 	if err := r.db.WithContext(ctx).Find(&products).Error; err != nil {
@@ -28,7 +32,7 @@ func (r *repository) FindAll(ctx context.Context) ([]Product, error) {
 	return products, nil
 }
 
-func (r *repository) FindById(ctx context.Context, id uint64) (*Product, error) {
+func (r *repository) FindById(ctx context.Context, id uuid.UUID) (*Product, error) {
 	var product Product
 
 	if err := r.db.WithContext(ctx).First(&product, id).Error; err != nil {
@@ -44,8 +48,4 @@ func (r *repository) Create(ctx context.Context, product *Product) (*gorm.DB, er
 
 func (r *repository) Update(ctx context.Context, product *Product) error {
 	return r.db.WithContext(ctx).Save(product).Error
-}
-
-func (r *repository) DeleteById(ctx context.Context, id string) error {
-	return r.db.WithContext(ctx).Delete(&Product{}, id).Error
 }

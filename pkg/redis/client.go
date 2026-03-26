@@ -18,8 +18,8 @@ func NewClient(serviceName string, cfg config.RedisConfig, sp vault.SecretProvid
 		Addr:	  cfg.Addr,
 		Username: creds.Username,
 		Password: creds.Password,
-		DB:	      cfg.DB,
-		Protocol: cfg.Protocol,
+		// DB:	      cfg.DB,
+		// Protocol: cfg.Protocol,
 		PoolSize: 10, 
 		MinIdleConns: 5,
 	})

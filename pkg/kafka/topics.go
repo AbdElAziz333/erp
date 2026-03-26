@@ -1,18 +1,20 @@
 package kafka
 
-import sKafka "github.com/segmentio/kafka-go"
+import (
+	"fmt"
 
-const (
-	TopicUserSignup = "user.signup"
-	TopicSendOTP = "otp.send"
-	TopicUserVerified = "user.verified"
+	sKafka "github.com/segmentio/kafka-go"
 )
 
-func CreateTopics() {
-	CreateTopic("kafka:9092", TopicUserSignup, 3)
-	CreateTopic("kafka:9092", TopicSendOTP, 3)
-	CreateTopic("kafka:9092", TopicUserVerified, 3)
-}
+const (
+	TopicAuthEvents = "auth-events"
+)
+
+// func CreateTopics(broker string) {
+// 	CreateTopic(broker, TopicUserSignup, 3)
+// 	CreateTopic(broker, TopicSendOTP, 3)
+// 	CreateTopic(broker, TopicUserVerified, 3)
+// }
 
 func CreateTopic(broker string, topic string, partitions int) error {
 	conn, err := sKafka.Dial("tcp", broker)
@@ -25,7 +27,7 @@ func CreateTopic(broker string, topic string, partitions int) error {
 		return err
 	}
 
-	controllerConn, err := sKafka.Dial("tcp", controller.Host + ":" + string(rune(controller.Port)))
+	controllerConn, err := sKafka.Dial("tcp", fmt.Sprintf("%s:%d", controller.Host, controller.Port))
 	if err != nil {
 		return err
 	}
