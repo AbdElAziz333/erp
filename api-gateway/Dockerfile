@@ -5,10 +5,16 @@ WORKDIR /app
 
 ENV CGO_ENABLED=0 GOOS=linux GOARCH=amd64
 
-COPY go.* ./
-RUN go mod download
+COPY go.work ./
+COPY pkg ./pkg/
+COPY api-gateway ./api-gateway/
+COPY auth-service ./auth-service/
+COPY inventory-service ./inventory-service/
+COPY notification-service ./notification-service/
 
-COPY . .
+WORKDIR /app/api-gateway
+
+RUN go mod download
 RUN go build -o app ./cmd/api-gateway
 
 #---------Runtime Stage--------------
@@ -16,7 +22,7 @@ FROM scratch
 
 WORKDIR /app
 
-COPY --from=builder /app/app .
+COPY --from=builder /app/api-gateway/app .
 
 EXPOSE 8080
 

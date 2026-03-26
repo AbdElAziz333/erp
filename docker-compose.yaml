@@ -13,8 +13,8 @@ services:
   api-gateway:
     image: abdelaziz333/api-gateway
     build:
-      context: ./api-gateway
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: api-gateway/Dockerfile
     ports:
       - "8080:8080"
     environment:
@@ -22,91 +22,87 @@ services:
       SERVICE_NAME: api-gateway
       SERVICE_PORT: 8080
       VAULT_TOKEN: ${VAULT_TOKEN}
-      CONSUL_ADDR: ${CONSUL_ADDR}
+      CONSUL_ADDR: consul:8500
     <<: *common-service
 
   auth-service:
     image: abdelaziz333/auth-service
     build:
-      context: ./auth-service
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: auth-service/Dockerfile
     expose:
       - "8081"
     environment:
       APP_ENV: docker
       SERVICE_NAME: auth-service
       SERVICE_PORT: 8081
-      CONSUL_ADDR: ${CONSUL_ADDR}
+      CONSUL_ADDR: consul:8500
       VAULT_TOKEN: ${VAULT_TOKEN}
     <<: *common-service
 
   notification-service:
    image: abdelaziz333/notification-service
    build:
-     context: ./notification-service
-     dockerfile: Dockerfile
+     context: .
+     dockerfile: notification-service/Dockerfile
    expose:
      - "8082"
    environment:
      APP_ENV: docker
      SERVICE_NAME: notification-service
      SERVICE_PORT: 8082
-     VAULT_ADDR: ${VAULT_ADDR}
+     VAULT_ADDR: http://vault:8200
      VAULT_TOKEN: ${VAULT_TOKEN}
-     CONSUL_ADDR: ${CONSUL_ADDR}
+     CONSUL_ADDR: consul:8500
    <<: *common-service
 
   inventory-service:
     image: abdelaziz333/inventory-service
     build:
-      context: ./inventory-service
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: inventory-service/Dockerfile
     expose:
        - "8083"
     environment:
       APP_ENV: docker
       SERVICE_NAME: inventory-service
       SERVICE_PORT: 8083
-      VAULT_ADDR: ${VAULT_ADDR}
+      CONSUL_ADDR: consul:8500
       VAULT_TOKEN: ${VAULT_TOKEN}
-      CONSUL_ADDR: ${CONSUL_ADDR}
     <<: *common-service
 
   sales-service:
    image: abdelaziz333/sales-service
    build:
-     context: ./sales-service
-     dockerfile: Dockerfile
+     context: .
+     dockerfile: sales-service/Dockerfile
    expose:
      - "8084"
    environment:
      APP_ENV: docker
      SERVICE_NAME: sales-service
      SERVICE_PORT: 8084
-     VAULT_ADDR: ${VAULT_ADDR}
+     VAULT_ADDR: http://vault:8200
      VAULT_TOKEN: ${VAULT_TOKEN}
-     CONSUL_ADDR: ${CONSUL_ADDR}
+     CONSUL_HOST: consul
+     CONSUL_PORT: 8500
    <<: *common-service
 
   finance-service:
    image: abdelaziz333/finance-service
    build:
-     context: ./finance-service
-     dockerfile: Dockerfile
+     context: .
+     dockerfile: finance-service/Dockerfile
    expose:
      - "8085"
    environment:
      APP_ENV: docker
      SERVICE_NAME: finance-service
      SERVICE_PORT: 8085
-     VAULT_ADDR: ${VAULT_ADDR}
+     VAULT_ADDR: http://vault:8200
      VAULT_TOKEN: ${VAULT_TOKEN}
-     CONSUL_ADDR: ${CONSUL_ADDR}
-   depends_on:
-     consul:
-       condition: service_healthy
-     vault:
-       condition: service_started
+     CONSUL_HOST: consul
+     CONSUL_PORT: 8500
    <<: *common-service
 
   auth-postgres:
@@ -130,7 +126,7 @@ services:
   inventory-postgres:
     image: postgres:16-alpine
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - inventory_postgres_data:/var/lib/postgresql/data
     environment:
@@ -147,6 +143,8 @@ services:
 
   sales-postgres:
    image: postgres:16-alpine
+   ports:
+    - "5434:5432"
    volumes:
      - sales_postgres_data:/var/lib/postgresql/data
    environment:
@@ -163,6 +161,8 @@ services:
 
   finance-postgres:
    image: postgres:16-alpine
+   ports:
+    - "5435:5432"
    volumes:
      - finance_postgres_data:/var/lib/postgresql/data
    environment:
@@ -179,6 +179,8 @@ services:
 
   auth-redis:
     image: redis:8.4.0-alpine
+    ports:
+      - "6379:6379"
     environment:
       REDISCLI_USER: ${AUTH_REDIS_USER}
       REDISCLI_PASSWORD: ${AUTH_REDIS_PASSWORD}
@@ -232,6 +234,7 @@ services:
     healthcheck:
       test: ["CMD", "redis-cli", "PING"]
       <<: *database-healthcheck
+
 volumes:
   auth_postgres_data:
   inventory_postgres_data:
