@@ -1,6 +1,6 @@
 package com.aziz.finance_service.controller;
 
-import com.aziz.finance_service.service.AccountService;
+import com.aziz.finance_service.service.LedgerService;
 import com.aziz.finance_service.util.ApiResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -12,29 +12,26 @@ import org.springframework.web.bind.annotation.RestController;
 
 @Validated
 @RequestMapping
-@RestController("/accounts")
+@RestController("/api/ledger")
 @RequiredArgsConstructor
-public class AccountController {
-    private final AccountService service;
+public class LedgerController {
+    private final LedgerService service;
 
     //Purpose: List the Chart of Accounts (Cash, Revenue, Tax Payable, etc.) and their current balances.
-    @GetMapping
-    public ResponseEntity<ApiResult<String>> getAccount() {
-        return "";
+    @GetMapping("/accounts")
+    public ResponseEntity<ApiResult<String>> getAccounts() {
+        return ResponseEntity.ok(null);
     }
 
-    //Purpose: Manual adjustments or complex multi-account movements.
     //Constraint: Must validate that Total Debits = Total Credits.
-    @PostMapping("/journal-entry")
+    @PostMapping("/entries")
     public ResponseEntity<ApiResult<String>> addJournalEntry() {
-
+        return ResponseEntity.ok(null);
     }
 
     //Purpose: Shows the "Double-Entry" view of a specific event (e.g., seeing which two accounts were affected by a single sale).
-    @GetMapping("/transactions/{id}/details")
+    @GetMapping("/entries/{headerId}")
     public ResponseEntity<ApiResult<String>> getTransactions() {
-        return "";
+        return ResponseEntity.ok(null);
     }
-
 }
-

@@ -10,8 +10,7 @@ public class PaymentMapper {
         return new PaymentDto(
                 payment.getId(),
                 payment.getAmount(),
-                payment.getStatus(),
-                payment.getMethod()
+                payment.getPaymentMethod()
         );
     }
 }

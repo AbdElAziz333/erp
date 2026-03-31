@@ -10,6 +10,5 @@ import java.util.UUID;
 public class PaymentDto {
     private UUID id;
     private BigDecimal amount;
-    private String status;
     private String method;
 }

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class AccountService {
+public class LedgerService {
     public ApiResult<AccountDto> addAccount(CreateAccountRequest request) {
 
         return null;

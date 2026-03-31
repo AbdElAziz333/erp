@@ -14,24 +14,19 @@ import java.util.UUID;
 
 @Validated
 @RestController
-@RequestMapping("/payments")
+@RequestMapping("/api/payments")
 @RequiredArgsConstructor
 public class PaymentController {
     private final PaymentService service;
 
-    @GetMapping
+    @PostMapping
     public ResponseEntity<ApiResult<List<PaymentDto>>> getAllPayments() {
         return ResponseEntity.ok(ApiResult.success("", service.getAllPayments()));
     }
 
     //Idempotency-Key Header: For the POST /payments endpoint, require an X-Idempotency-Key. This prevents a network glitch from charging a customer twice.
-    @GetMapping("/{id}")
+    @GetMapping("/stats/{id}")
     public ResponseEntity<ApiResult<PaymentDto>> getPaymentById(UUID id) {
         return ResponseEntity.ok(ApiResult.success("", service.getPaymentById(id)));
-    }
-
-    @PostMapping
-    public ResponseEntity<ApiResult<PaymentDto>> processPayment(@RequestBody Payment payment) {
-        return ResponseEntity.ok(ApiResult.success("", service.processPayment(payment)));
     }
 }

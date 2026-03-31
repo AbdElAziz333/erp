@@ -8,6 +8,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Getter
@@ -16,32 +17,48 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Table(name = "payment")
 @EntityListeners(AuditingEntityListener.class)
 public class Payment {
     @Id
-//    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private UUID id;
 
-    @Column(nullable = false, updatable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "invoice_id", nullable = false)
+    private Invoice invoice;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "journal_header_id")
+    private JournalEntryHeader journalHeader;
+
+    @Column(nullable = false, precision = 19, scale = 4)
     private BigDecimal amount;
 
-    @Column(nullable = false)
-    private String status;
+    @Column(name = "payment_method")
+    private String paymentMethod;
 
-    @Column(nullable = false, updatable = false)
-    private String method;
+    @Column(name = "reference_number")
+    private String referenceNumber;
 
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime timestamp;
+    @Column(name = "paid_at", nullable = false)
+    private OffsetDateTime paidAt;
 
-    @CreatedDate
-    @Column(nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-
-    @LastModifiedDate
-    @Column(nullable = false)
-    private LocalDateTime updatedAt;
-
-    @Column
-    private LocalDateTime deletedAt;
+//    private UUID invoiceId;
+//
+//    private UUID journalHeaderId;
+//
+//    @Column(nullable = false, updatable = false)
+//    private BigDecimal amount;
+//
+//    @Column(nullable = false, updatable = false)
+//    private String paymentMethod;
+//
+//    private String referenceNumber;
+//
+//    @Column(nullable = false, updatable = false)
+//    private LocalDateTime paidAt;
+//
+//    @CreatedDate
+//    @Column(nullable = false, updatable = false)
+//    private LocalDateTime createdAt;
 }

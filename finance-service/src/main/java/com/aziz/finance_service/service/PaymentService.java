@@ -35,14 +35,15 @@ public class PaymentService {
         return mapper.paymentToDto(paymentOpt.get());
     }
 
-    public PaymentDto processPayment(Payment payment) {
-        if (payment.getTimestamp() == null) {
-            payment.setTimestamp(LocalDateTime.now());
-        }
-        if (payment.getStatus() == null) {
-            payment.setStatus("COMPLETED");
-        }
+//    public PaymentDto processPayment(Payment payment) {
+//        if (payment.getTimestamp() == null) {
+//            payment.setTimestamp(LocalDateTime.now());
+//        }
+//        if (payment.getStatus() == null) {
+//            payment.setStatus("COMPLETED");
+//        }
 
-        return repository.save(payment);
-    }
+//        return repository.save(payment);
+//        return null;
+//    }
 }
