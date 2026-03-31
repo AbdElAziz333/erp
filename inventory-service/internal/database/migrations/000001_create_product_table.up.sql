@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS product (
+    id UUID PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    sku VARCHAR(50) UNIQUE NOT NULL,
+    description TEXT NOT NULL,
+    base_price DECIMAL(12, 2) NOT NULL CHECK (base_price >= 0),
+    low_stock_threshold INT DEFAULT 10,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted_at TIMESTAMPTZ NOT NULL 
+);
