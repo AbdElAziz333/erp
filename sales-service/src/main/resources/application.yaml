@@ -1,13 +1,38 @@
 spring:
   application:
     name: sales-service
-  kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS}
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serialization.JsonSerializer
-    template:
-      default-topic: notifications
+  profiles:
+    active: prod
+  config:
+    import: "vault:,consul:"
+  cloud:
+    consul:
+      host: ${CONSUL_HOST}
+      port: ${CONSUL_PORT}
+      config:
+        prefix: ""
+        profile-separator: ""
+      discovery:
+        instance-id: ${spring.application.name}:${random.value}
+        health-check-path: /actuator/health
+        service-name: ${spring.application.name}
+    vault:
+      uri: ${VAULT_ADDR}
+      token: ${VAULT_TOKEN}
+      kv:
+        enabled: true
+        backend: erp-system
+        default-context: sales-service
+        profiles: postgres
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
 
 server:
   port: 8084
