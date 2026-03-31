@@ -74,8 +74,8 @@ services:
   sales-service:
    image: abdelaziz333/sales-service
    build:
-     context: .
-     dockerfile: sales-service/Dockerfile
+     context: ./sales-service
+     dockerfile: Dockerfile
    expose:
      - "8084"
    environment:
@@ -91,8 +91,8 @@ services:
   finance-service:
    image: abdelaziz333/finance-service
    build:
-     context: .
-     dockerfile: finance-service/Dockerfile
+     context: ./finance-service
+     dockerfile: Dockerfile
    expose:
      - "8085"
    environment:
@@ -193,47 +193,47 @@ services:
       test: ["CMD", "redis-cli", "PING"]
       <<: *database-healthcheck
 
-  inventory-redis:
-    image: redis:8.4.0-alpine
-    environment:
-      REDISCLI_USER: ${INVENTORY_REDIS_USER}
-      REDISCLI_PASSWORD: ${INVENTORY_REDIS_PASSWORD}
-    volumes:
-      - inventory_redis_data:/data
-      - ./config/redis/inventory_redis.conf:/usr/local/etc/redis/redis.conf
-    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
-    <<: *common-service
-    healthcheck:
-      test: ["CMD", "redis-cli", "PING"]
-      <<: *database-healthcheck
-
-  sales-redis:
-    image: redis:8.4.0-alpine
-    environment:
-      REDISCLI_USER: ${SALES_REDIS_USER}
-      REDISCLI_PASSWORD: ${SALES_REDIS_PASSWORD}
-    volumes:
-      - sales_redis_data:/data
-      - ./config/redis/sales_redis.conf:/usr/local/etc/redis/redis.conf
-    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
-    <<: *common-service
-    healthcheck:
-      test: ["CMD", "redis-cli", "PING"]
-      <<: *database-healthcheck
-
-  finance-redis:
-    image: redis:8.4.0-alpine
-    environment:
-      REDISCLI_USER: ${FINANCE_REDIS_USER}
-      REDISCLI_PASSWORD: ${FINANCE_REDIS_PASSWORD}
-    volumes:
-      - finance_redis_data:/data
-      - ./config/redis/finance_redis.conf:/usr/local/etc/redis/redis.conf
-    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
-    <<: *common-service
-    healthcheck:
-      test: ["CMD", "redis-cli", "PING"]
-      <<: *database-healthcheck
+#  inventory-redis:
+#    image: redis:8.4.0-alpine
+#    environment:
+#      REDISCLI_USER: ${INVENTORY_REDIS_USER}
+#      REDISCLI_PASSWORD: ${INVENTORY_REDIS_PASSWORD}
+#    volumes:
+#      - inventory_redis_data:/data
+#      - ./config/redis/inventory_redis.conf:/usr/local/etc/redis/redis.conf
+#    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+#    <<: *common-service
+#    healthcheck:
+#      test: ["CMD", "redis-cli", "PING"]
+#      <<: *database-healthcheck
+#
+#  sales-redis:
+#    image: redis:8.4.0-alpine
+#    environment:
+#      REDISCLI_USER: ${SALES_REDIS_USER}
+#      REDISCLI_PASSWORD: ${SALES_REDIS_PASSWORD}
+#    volumes:
+#      - sales_redis_data:/data
+#      - ./config/redis/sales_redis.conf:/usr/local/etc/redis/redis.conf
+#    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+#    <<: *common-service
+#    healthcheck:
+#      test: ["CMD", "redis-cli", "PING"]
+#      <<: *database-healthcheck
+#
+#  finance-redis:
+#    image: redis:8.4.0-alpine
+#    environment:
+#      REDISCLI_USER: ${FINANCE_REDIS_USER}
+#      REDISCLI_PASSWORD: ${FINANCE_REDIS_PASSWORD}
+#    volumes:
+#      - finance_redis_data:/data
+#      - ./config/redis/finance_redis.conf:/usr/local/etc/redis/redis.conf
+#    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+#    <<: *common-service
+#    healthcheck:
+#      test: ["CMD", "redis-cli", "PING"]
+#      <<: *database-healthcheck
 
 volumes:
   auth_postgres_data:
@@ -241,9 +241,9 @@ volumes:
   sales_postgres_data:
   finance_postgres_data:
   auth_redis_data:
-  inventory_redis_data:
-  sales_redis_data:
-  finance_redis_data:
+  # inventory_redis_data:
+  # sales_redis_data:
+  # finance_redis_data:
 
 networks:
   erp-net:
