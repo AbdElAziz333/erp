@@ -3,11 +3,9 @@ package config
 type Config struct {
 	Service  ServiceConfig
 	Postgres PostgresConfig
-	Redis RedisConfig
+	Redis    RedisConfig
 	Vault    VaultConfig
-	Consul   ConsulConfig
-	Kafka KafkaConfig
-	Mail MailConfig
+	Etcd     EtcdConfig
 }
 
 type ServiceConfig struct {
@@ -23,11 +21,11 @@ type PostgresConfig struct {
 }
 
 type RedisConfig struct {
-	Host string
-	Addr string
-	Port int
+	Host     string
+	Addr     string
+	Port     int
 	Protocol int
-	DB int
+	DB       int
 }
 
 type VaultConfig struct {
@@ -35,16 +33,6 @@ type VaultConfig struct {
 	Token string
 }
 
-type ConsulConfig struct {
+type EtcdConfig struct {
 	Addr string
-}
-
-type KafkaConfig struct {
-	Broker string
-	GroupId string
-	Topics []string
-}
-
-type MailConfig struct {
-	Email string
 }

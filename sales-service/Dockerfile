@@ -1,24 +1,30 @@
-# syntax=docker/dockerfile:1.7
+#-----------------Build Stage--------------
+FROM golang:1.25.6-alpine AS builder
 
-FROM eclipse-temurin:21-jdk AS build
-WORKDIR /workspace
-
-COPY gradlew settings.gradle build.gradle ./
-COPY gradle ./gradle
-RUN chmod +x gradlew
-
-# Persistent cache
-RUN --mount=type=cache,target=/root/.gradle \
-    ./gradlew dependencies --no-daemon || true
-
-COPY src ./src
-
-RUN --mount=type=cache,target=/root/.gradle \
-    ./gradlew bootJar --no-daemon
-
-FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
-COPY --from=build /workspace/build/libs/*.jar /app/app.jar
+ENV CGO_ENABLED=0 GOOS=linux GOARCH=amd64
+
+COPY go.work ./
+COPY pkg ./pkg/
+COPY api-gateway ./api-gateway/
+COPY auth-service ./auth-service/
+COPY inventory-service ./inventory-service/
+COPY sales-service ./sales-service/
+COPY finance-service ./finance-service/
+
+WORKDIR /app/sales-service
+
+RUN go mod download
+RUN go build -o app ./cmd/sales-service
+
+#---------Runtime Stage--------------
+FROM scratch
+
+WORKDIR /app
+
+COPY --from=builder /app/sales-service/app .
+
 EXPOSE 8084
-ENTRYPOINT ["java", "-jar", "app.jar"]
+
+CMD ["./app"]

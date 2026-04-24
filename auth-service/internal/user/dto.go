@@ -17,20 +17,13 @@ type CurrentUser struct {
 type LoginResponse struct {
 	User         UserDto
 	AccessToken  string
-	RefreshToken string
 }
 
-type SignupRequest struct {
+type CreateUserRequest struct {
 	FullName string `json:"full_name"`
 	Email    string `json:"email"`
 	Password string `json:"password"`
 	Role     string `json:"role"`
-}
-
-type VerifyOTPRequest struct {
-	VerificationID string
-	OTP string
-	UserID uuid.UUID
 }
 
 type LoginRequest struct {
@@ -46,6 +39,15 @@ type UpdatePropertiesRequest struct {
 type UpdatePasswordRequest struct {
 	OldPassword string `json:"old_password"`
 	NewPassword string `json:"new_password"`
+}
+
+type ForgetPasswordRequest struct {
+	Email string `json:"email"`
+}
+
+type ResetPasswordRequest struct {
+	VerificationId string `json:"verification_id"`
+	Password       string `json:"password"`
 }
 
 func UserToDto(user *User) *UserDto {
@@ -64,10 +66,11 @@ func UserToCurrent(user *User) *CurrentUser {
 	}
 }
 
-func SignUpRequestToUser(r SignupRequest, hashedPassword string) *User {
+func CreateRequestToUser(r CreateUserRequest, hashedPassword string) *User {
 	return &User{
 		FullName:     r.FullName,
 		Email:        r.Email,
 		PasswordHash: hashedPassword,
+		Role:         r.Role,
 	}
 }

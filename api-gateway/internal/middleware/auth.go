@@ -3,7 +3,6 @@ package middleware
 import (
 	"api-gateway/internal/auth"
 	"erp/pkg/vault"
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -29,31 +28,9 @@ func AccessTokenMiddleware(creds *vault.JWTCred) gin.HandlerFunc {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired access token"})
 			return
 		}
-		
-		c.Request.Header.Set("User-ID", fmt.Sprintf("%d", claims.UserID))
+
+		c.Request.Header.Set("User-ID", claims.UserID.String())
 		c.Request.Header.Set("User-Role", claims.Role)
-
-		c.Next()
-	}
-}
-
-func RefreshTokenMiddleware(creds *vault.JWTCred) gin.HandlerFunc {
-	return func(c *gin.Context) {
-		cookie, err := c.Cookie("refresh_token")
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "missing refresh token"})
-			return
-		}
-
-		claims, err := auth.ValidateRefreshToken(cookie, creds.RefreshTokenSecret)
-		if err != nil {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid or expired refresh token"})
-			return
-		}
-
-		c.Request.Header.Set("User-ID", fmt.Sprintf("%d", claims.UserID))
-		c.Request.Header.Set("User-Role", claims.Role)
-		c.Request.Header.Set("Refresh-Token", cookie)
 
 		c.Next()
 	}

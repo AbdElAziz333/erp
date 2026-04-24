@@ -47,6 +47,7 @@ func ReverseProxy(fromPrefix, toPrefix, target string) gin.HandlerFunc {
 				c.Request.Header.Set("User-Role", role)
 			}
 		}
+		
 		proxy.ServeHTTP(c.Writer, c.Request)
 	}
 }

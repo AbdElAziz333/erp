@@ -10,7 +10,8 @@ COPY pkg ./pkg/
 COPY api-gateway ./api-gateway/
 COPY auth-service ./auth-service/
 COPY inventory-service ./inventory-service/
-COPY notification-service ./notification-service/
+COPY sales-service ./sales-service/
+COPY finance-service ./finance-service/
 
 WORKDIR /app/api-gateway
 

@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS journal_entry_line (
+    id UUID PRIMARY KEY,
+    entry_id UUID NOT NULL REFERENCES journal_entry(id) ON DELETE CASCADE,
+    account_id UUID NOT NULL REFERENCES account(id),
+    debit NUMERIC(19,4) NOT NULL DEFAULT 0,
+    credit NUMERIC(19,4) NOT NULL DEFAULT 0,
+    description VARCHAR(255),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

@@ -15,7 +15,7 @@ func LoadEnv() (string, int, string) {
 
 	serviceName := os.Getenv("SERVICE_NAME")
 	servicePort, _ := strconv.Atoi(os.Getenv("SERVICE_PORT"))
-	consulAddr := os.Getenv("CONSUL_ADDR")
+	etcdAddr := os.Getenv("ETCD_ADDR")
 
-	return serviceName, servicePort, consulAddr
+	return serviceName, servicePort, etcdAddr
 }

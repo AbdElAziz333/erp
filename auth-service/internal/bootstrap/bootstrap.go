@@ -6,60 +6,50 @@ import (
 	"auth-service/internal/user"
 	"context"
 	"erp/pkg/app"
-	"erp/pkg/kafka"
 	"erp/pkg/redis"
 	"fmt"
 
 	"erp/pkg/config"
 	"erp/pkg/configloader"
-	"erp/pkg/consul"
-	"erp/pkg/postgres"
+	"erp/pkg/etcd"
+	database "erp/pkg/postgres"
 	"erp/pkg/vault"
-)
-
-const (
-	TopicSendOTP = "otp.send"
-	TopicUserVerified = "user.verified"
 )
 
 func New() (*app.App, error) {
 	ctx := context.Background()
-	serviceName, servicePort, consulAddr := configloader.LoadEnv()
+	serviceName, servicePort, etcdAddr := configloader.LoadEnv()
 
-	registry, err := consul.New(consulAddr)
+	eClient, err := etcd.New([]string{etcdAddr})
 	if err != nil {
-        return nil, fmt.Errorf("failed to initialize registry: %w", err)
-    }
+		return nil, fmt.Errorf("failed to initialize registry: %w", err)
+	}
 
-	cfg, err := configloader.LoadFromConsul(
-		serviceName, registry, 
-		configloader.WithPostgres(), 
-		configloader.WithRedis(), 
-		configloader.WithVault(), 
-		configloader.WithKafka(),
+	cfg, err := configloader.LoadFromEtcd(
+		serviceName, eClient,
+		configloader.WithPostgres(),
+		configloader.WithRedis(),
+		configloader.WithVault(),
 	)
 	if err != nil {
-        return nil, fmt.Errorf("failed to load config from consul: %w", err)
-    }
+		return nil, fmt.Errorf("failed to load config from etcd: %w", err)
+	}
 
 	cfg.Service = config.ServiceConfig{
 		Name: serviceName,
 		Port: servicePort,
 	}
-	cfg.Consul = config.ConsulConfig{
-		Addr: consulAddr,
+	cfg.Etcd = config.EtcdConfig{
+		Addr: etcdAddr,
 	}
 
 	vClient, _ := vault.NewClient(cfg.Vault)
 
-	// kafka.CreateTopic(cfg.Kafka.Broker, "user.signup", 3)
-	// // kafka.CreateTopic(cfg.Kafka.Broker, "otp.sent", 3)
-	// kafka.CreateTopic(cfg.Kafka.Broker, "user.verified", 3)
-
-	kafkaProducer := kafka.NewProducer(cfg.Kafka)
-	
 	db, err := database.NewPostgres(cfg.Service.Name, cfg.Postgres, vClient)
-	
+	if err != nil {
+		return nil, fmt.Errorf("failed to init postgres: %w", err)
+	}
+
 	rdb, err := redis.NewClient(cfg.Service.Name, cfg.Redis, vClient)
 	if err != nil {
 		return nil, err
@@ -72,14 +62,10 @@ func New() (*app.App, error) {
 	// repositories
 	userRepo := user.NewRepository(db)
 
-	userService := user.NewService(userRepo, jwtService, rdb, kafkaProducer)
+	userService := user.NewService(userRepo, jwtService, rdb)
 	userHandler := user.NewHandler(userService)
 
 	router := server.NewRouter(userHandler)
 
-	return app.New(app.Dependencies{
-		Config:       *cfg,
-		Router:       router,
-		ConsulRegistry: registry,
-	})
+	return app.New(cfg.Service.Port, router, eClient), nil
 }

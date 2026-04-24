@@ -22,7 +22,6 @@ services:
       SERVICE_NAME: api-gateway
       SERVICE_PORT: 8080
       VAULT_TOKEN: ${VAULT_TOKEN}
-      CONSUL_ADDR: consul:8500
     <<: *common-service
 
   auth-service:
@@ -36,25 +35,8 @@ services:
       APP_ENV: docker
       SERVICE_NAME: auth-service
       SERVICE_PORT: 8081
-      CONSUL_ADDR: consul:8500
       VAULT_TOKEN: ${VAULT_TOKEN}
     <<: *common-service
-
-  notification-service:
-   image: abdelaziz333/notification-service
-   build:
-     context: .
-     dockerfile: notification-service/Dockerfile
-   expose:
-     - "8082"
-   environment:
-     APP_ENV: docker
-     SERVICE_NAME: notification-service
-     SERVICE_PORT: 8082
-     VAULT_ADDR: http://vault:8200
-     VAULT_TOKEN: ${VAULT_TOKEN}
-     CONSUL_ADDR: consul:8500
-   <<: *common-service
 
   inventory-service:
     image: abdelaziz333/inventory-service
@@ -62,12 +44,11 @@ services:
       context: .
       dockerfile: inventory-service/Dockerfile
     expose:
-       - "8083"
+       - "8082"
     environment:
       APP_ENV: docker
       SERVICE_NAME: inventory-service
-      SERVICE_PORT: 8083
-      CONSUL_ADDR: consul:8500
+      SERVICE_PORT: 8082
       VAULT_TOKEN: ${VAULT_TOKEN}
     <<: *common-service
 
@@ -77,15 +58,12 @@ services:
      context: ./sales-service
      dockerfile: Dockerfile
    expose:
-     - "8084"
+     - "8083"
    environment:
      APP_ENV: docker
      SERVICE_NAME: sales-service
-     SERVICE_PORT: 8084
-     VAULT_ADDR: http://vault:8200
+     SERVICE_PORT: 8083
      VAULT_TOKEN: ${VAULT_TOKEN}
-     CONSUL_HOST: consul
-     CONSUL_PORT: 8500
    <<: *common-service
 
   finance-service:
@@ -94,15 +72,12 @@ services:
      context: ./finance-service
      dockerfile: Dockerfile
    expose:
-     - "8085"
+     - "8084"
    environment:
      APP_ENV: docker
      SERVICE_NAME: finance-service
-     SERVICE_PORT: 8085
-     VAULT_ADDR: http://vault:8200
+     SERVICE_PORT: 8084
      VAULT_TOKEN: ${VAULT_TOKEN}
-     CONSUL_HOST: consul
-     CONSUL_PORT: 8500
    <<: *common-service
 
   auth-postgres:
@@ -186,54 +161,12 @@ services:
       REDISCLI_PASSWORD: ${AUTH_REDIS_PASSWORD}
     volumes:
       - auth_redis_data:/data
-      - ./config/redis/auth_redis.conf:/usr/local/etc/redis/redis.conf
+      - ./infra/redis/auth_redis.conf:/usr/local/etc/redis/redis.conf
     command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
     <<: *common-service
     healthcheck:
       test: ["CMD", "redis-cli", "PING"]
       <<: *database-healthcheck
-
-#  inventory-redis:
-#    image: redis:8.4.0-alpine
-#    environment:
-#      REDISCLI_USER: ${INVENTORY_REDIS_USER}
-#      REDISCLI_PASSWORD: ${INVENTORY_REDIS_PASSWORD}
-#    volumes:
-#      - inventory_redis_data:/data
-#      - ./config/redis/inventory_redis.conf:/usr/local/etc/redis/redis.conf
-#    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
-#    <<: *common-service
-#    healthcheck:
-#      test: ["CMD", "redis-cli", "PING"]
-#      <<: *database-healthcheck
-#
-#  sales-redis:
-#    image: redis:8.4.0-alpine
-#    environment:
-#      REDISCLI_USER: ${SALES_REDIS_USER}
-#      REDISCLI_PASSWORD: ${SALES_REDIS_PASSWORD}
-#    volumes:
-#      - sales_redis_data:/data
-#      - ./config/redis/sales_redis.conf:/usr/local/etc/redis/redis.conf
-#    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
-#    <<: *common-service
-#    healthcheck:
-#      test: ["CMD", "redis-cli", "PING"]
-#      <<: *database-healthcheck
-#
-#  finance-redis:
-#    image: redis:8.4.0-alpine
-#    environment:
-#      REDISCLI_USER: ${FINANCE_REDIS_USER}
-#      REDISCLI_PASSWORD: ${FINANCE_REDIS_PASSWORD}
-#    volumes:
-#      - finance_redis_data:/data
-#      - ./config/redis/finance_redis.conf:/usr/local/etc/redis/redis.conf
-#    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
-#    <<: *common-service
-#    healthcheck:
-#      test: ["CMD", "redis-cli", "PING"]
-#      <<: *database-healthcheck
 
 volumes:
   auth_postgres_data:
@@ -241,9 +174,6 @@ volumes:
   sales_postgres_data:
   finance_postgres_data:
   auth_redis_data:
-  # inventory_redis_data:
-  # sales_redis_data:
-  # finance_redis_data:
 
 networks:
   erp-net:

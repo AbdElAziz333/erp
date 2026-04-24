@@ -13,7 +13,7 @@ type Repository interface {
 	FindAll(ctx context.Context) ([]User, error)
 	FindById(ctx context.Context, id uuid.UUID) (*User, error)
 	FindByEmail(ctx context.Context, email string) (*User, error)
-	Create(ctx context.Context, user *User) (*gorm.DB, error)
+	Create(ctx context.Context, user *User) error
 	Update(ctx context.Context, user *User) error
 	DeleteById(ctx context.Context, id uuid.UUID) error
 	ExistsByEmail(ctx context.Context, email string) bool
@@ -62,8 +62,8 @@ func (r *repository) FindByEmail(ctx context.Context, email string) (*User, erro
 	return &user, nil
 }
 
-func (r *repository) Create(ctx context.Context, user *User) (*gorm.DB, error) {
-	return r.db.WithContext(ctx).Create(user), nil
+func (r *repository) Create(ctx context.Context, user *User) error {
+	return r.db.WithContext(ctx).Create(user).Error
 }
 
 func (r *repository) Update(ctx context.Context, user *User) error {

@@ -1,11 +1,14 @@
 package inventory
 
 import (
-	"erp/pkg/util"
+	"errors"
 	"net/http"
+
+	"erp/pkg/util"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 type Handler struct {
@@ -17,29 +20,19 @@ func NewHandler(service Service) *Handler {
 }
 
 func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
-	router := r.Group("")
-	router.GET("/products", h.GetProducts)
-	router.GET("/products/:id", h.GetProductById)
-	router.POST("/products", h.CreateProduct)
-	router.PUT("/products/:id", h.UpdateProduct)
+	productRoutes := r.Group("/products")
+	stockRoutes := r.Group("/stocks")
 
-	//Checks current availability.CV Tip: Make sure this returns available_quantity (Calculated as $Total - Reserved$).
-	router.GET("/stocks/:sku", h.GetSKUs)
-
-	//Returns the history of movements for a specific item. This is great for debugging "Where did our 50 units go?"
-	router.GET("/stocks/:sku/ledger", h.GetSKULedger)
-
-	//Critical for ERP. When the Sales Service starts an order, it calls this to "lock" items so they aren't sold twice.
-	router.POST("/stocks/reserve", h.Reserve)
-
-	//Used for manual overrides (e.g., "Found 5 broken items in the warehouse").
-	//Logic: This must create an entry in your stock_ledger table.
-
-	router.POST("/stocks/adjust")
-
-	router.GET("/stocks/low-stock", h.LowStock)
-	router.POST("/stocks/receive", h.StockReceive)
-	router.POST("/stocks/commit", h.CommitStock)
+	productRoutes.GET("/", h.GetProducts)
+	productRoutes.GET("/:id", h.GetProductById)
+	productRoutes.POST("", h.CreateProduct)
+	productRoutes.PUT("/:id", h.UpdateProduct)
+	productRoutes.DELETE("/:id", h.DeleteProduct)
+	
+	stockRoutes.GET("/:sku", h.GetSKU)
+	stockRoutes.GET("/:sku/movements", h.GetSKULedger)
+	stockRoutes.GET("/low-stock", h.LowStock)
+	stockRoutes.POST("/movements", h.Movements)
 }
 
 func (h *Handler) GetProducts(ctx *gin.Context) {
@@ -48,81 +41,175 @@ func (h *Handler) GetProducts(ctx *gin.Context) {
 		ctx.JSON(http.StatusInternalServerError, util.Error("failed to fetch products"))
 		return
 	}
-	
-	ctx.JSON(http.StatusOK, util.Success("products fetched successfully", products))
+
+	ctx.JSON(http.StatusOK, util.Success("fetched products successfully", products))
 }
 
 func (h *Handler) GetProductById(ctx *gin.Context) {
-	productId, err := uuid.Parse(ctx.Param("productId"))
+	productID, err := uuid.Parse(ctx.Param("id"))
 	if err != nil {
-		ctx.JSON(http.StatusInternalServerError, util.Error("invalid product id"))
+		ctx.JSON(http.StatusBadRequest, util.Error("invalid product id"))
 		return
 	}
 
-	product, err := h.service.GetProductById(ctx, productId)
+	product, err := h.service.GetProductById(ctx, productID)
 	if err != nil {
-		ctx.JSON(http.StatusNotFound, util.Error("product not found"))
+		if errors.Is(err, ErrNotFound) {
+			ctx.JSON(http.StatusNotFound, util.Error("product not found"))
+			return
+		}
+
+		ctx.JSON(http.StatusInternalServerError, util.Error("failed to fetch product"))
 		return
 	}
 
-	ctx.JSON(http.StatusOK, util.Success("product fetched successfully", product))
+	ctx.JSON(http.StatusOK, util.Success("fetched product successfully", product))
 }
 
 func (h *Handler) CreateProduct(ctx *gin.Context) {
-	var r CreateProductRequest
+	userId := ctx.GetHeader("User-Id")
+	if userId == "" {
+		ctx.JSON(http.StatusBadRequest, util.Error("invalid user id"))
+		return
+	}
 
-	if ctx.Bind(&r) != nil {
+	var req CreateProductRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, util.Error("failed to read body"))
 		return
 	}
 
-	productId, err := h.service.CreateProduct(ctx, &r)
+	product, err := h.service.CreateProduct(ctx, &req, userId)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, util.Error("failed to create product"))
 		return
 	}
 
-	ctx.JSON(http.StatusAccepted, util.Success("added product successfully", productId))
+	ctx.JSON(http.StatusAccepted, util.Success("added product successfully", product))
 }
 
 func (h *Handler) UpdateProduct(ctx *gin.Context) {
-	var r UpdateProductRequest
+	userId := ctx.GetHeader("User-Id")
+	if userId == "" {
+		ctx.JSON(http.StatusBadRequest, util.Error("invalid user id"))
+		return
+	}
 
-	if ctx.Bind(&r) != nil {
+	id, err := uuid.Parse(ctx.Param("id"))
+	if err != nil {
+		ctx.JSON(http.StatusBadRequest, util.Error("invalid product id"))
+		return
+	}
+
+	var req UpdateProductRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, util.Error("failed to read body"))
 		return
 	}
 
-	err := h.service.UpdateProduct(ctx, &r)
+	err = h.service.UpdateProduct(ctx, id, &req, userId)
 	if err != nil {
-		ctx.JSON(http.StatusBadRequest, util.Error("failed to update product" + err.Error()))
+		if errors.Is(err, ErrNotFound) {
+			ctx.JSON(http.StatusNotFound, util.Error("product not found"))
+			return
+		}
+		ctx.JSON(http.StatusBadRequest, util.Error("failed to update product: "+err.Error()))
 		return
 	}
 
 	ctx.JSON(http.StatusAccepted, util.Success("updated product successfully", ""))
 }
 
-// Available = total - reserved
-func (h *Handler) GetSKUs(ctx *gin.Context) {
-	ctx.JSON(http.StatusAccepted, util.Success("", ""))
+func (h *Handler) DeleteProduct(ctx *gin.Context) {
+	userId := ctx.GetHeader("User-Id")
+	if userId == "" {
+		ctx.JSON(http.StatusBadRequest, util.Error("invalid user id"))
+		return
+	}
+
+
+	ctx.JSON(http.StatusAccepted, util.Success("updated product successfully", ""))
+}
+
+func (h *Handler) GetSKU(ctx *gin.Context) {
+	sku := ctx.Param("sku")
+	stock, err := h.service.GetSKU(ctx, sku)
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			ctx.JSON(http.StatusNotFound, util.Error("sku not found"))
+			return
+		}
+		ctx.JSON(http.StatusInternalServerError, util.Error("failed to fetch stock"))
+		return
+	}
+
+	ctx.JSON(http.StatusOK, util.Success("fetched stock successfully", stock))
 }
 
 func (h *Handler) GetSKULedger(ctx *gin.Context) {
-	ctx.JSON(http.StatusAccepted, util.Success("", ""))
-}
+	sku := ctx.Param("sku")
+	ledger, err := h.service.GetSKULedger(ctx, sku)
 
-func (h *Handler) Reserve(ctx *gin.Context) {
-	ctx.JSON(http.StatusAccepted, util.Success("", ""))
+	if err != nil {
+		if errors.Is(err, ErrNotFound) {
+			ctx.JSON(http.StatusNotFound, util.Error("sku not found"))
+			return
+		}
+		
+		ctx.JSON(http.StatusInternalServerError, util.Error("failed to fetch ledger"))
+		return
+	}
+
+	ctx.JSON(http.StatusOK, util.Success("fetched ledger successfully", ledger))
 }
 
 func (h *Handler) LowStock(ctx *gin.Context) {
-	ctx.JSON(http.StatusAccepted, util.Success("", ""))
+	items, err := h.service.LowStock(ctx)
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, util.Error("failed to fetch low stock items"))
+		return
+	}
+
+	ctx.JSON(http.StatusOK, util.Success("fetched low stock items", items))
 }
 
-func (h *Handler) StockReceive(ctx *gin.Context) {
-	ctx.JSON(http.StatusAccepted, util.Success("", ""))
+func (h *Handler) Movements(ctx *gin.Context) {
+	userId := ctx.GetHeader("User-Id")
+	if userId == "" {
+		ctx.JSON(http.StatusBadRequest, util.Error("invalid user id"))
+		return
+	}
+
+	var req ReleaseRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		ctx.JSON(http.StatusBadRequest, util.Error("failed to read body"))
+		return
+	}
+
+	err := h.service.ReleaseStock(ctx, &req, userId)
+	if err != nil {
+		h.respondStockError(ctx, err)
+		return
+	}
+
+	ctx.JSON(http.StatusOK, util.Success("released reserved stock successfully", ""))
 }
 
-func (h *Handler) CommitStock(ctx *gin.Context) {
-	ctx.JSON(http.StatusAccepted, util.Success("", ""))
+func (h *Handler) respondStockError(ctx *gin.Context, err error) {
+	switch {
+	case errors.Is(err, ErrNotFound):
+		ctx.JSON(http.StatusNotFound, util.Error("sku or stock not found"))
+	case errors.Is(err, ErrInsufficientAvailable):
+		ctx.JSON(http.StatusConflict, util.Error(err.Error()))
+	case errors.Is(err, ErrInsufficientReserved):
+		ctx.JSON(http.StatusConflict, util.Error(err.Error()))
+	case errors.Is(err, ErrInvalidQuantity):
+		ctx.JSON(http.StatusBadRequest, util.Error(err.Error()))
+	case errors.Is(err, ErrInvalidStockState):
+		ctx.JSON(http.StatusConflict, util.Error(err.Error()))
+	case errors.Is(err, gorm.ErrRecordNotFound):
+		ctx.JSON(http.StatusNotFound, util.Error("not found"))
+	default:
+		ctx.JSON(http.StatusInternalServerError, util.Error("operation failed"))
+	}
 }

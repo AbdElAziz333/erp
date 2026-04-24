@@ -4,6 +4,7 @@ use (
 	./api-gateway
 	./auth-service
 	./inventory-service
-	./notification-service
+	./finance-service
+	./sales-service
 	./pkg
 )
