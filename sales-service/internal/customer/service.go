@@ -8,7 +8,7 @@ import (
 
 type Service interface {
 	GetAll(ctx context.Context) ([]CustomerResponse, error)
-	GetById(ctx context.Context, id uuid.UUID) (*CustomerResponse, error)
+	GetByID(ctx context.Context, id uuid.UUID) (*CustomerResponse, error)
 	Create(ctx context.Context, req CreateCustomerRequest) (*CustomerResponse, error)
 	Update(ctx context.Context, id uuid.UUID, req UpdateCustomerRequest) (*CustomerResponse, error)
 	Delete(ctx context.Context, id uuid.UUID) error
@@ -35,8 +35,8 @@ func (s *service) GetAll(ctx context.Context) ([]CustomerResponse, error) {
 	return res, nil
 }
 
-func (s *service) GetById(ctx context.Context, id uuid.UUID) (*CustomerResponse, error) {
-	customer, err := s.repo.GetById(ctx, id)
+func (s *service) GetByID(ctx context.Context, id uuid.UUID) (*CustomerResponse, error) {
+	customer, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +57,7 @@ func (s *service) Create(ctx context.Context, req CreateCustomerRequest) (*Custo
 }
 
 func (s *service) Update(ctx context.Context, id uuid.UUID, req UpdateCustomerRequest) (*CustomerResponse, error) {
-	customer, err := s.repo.GetById(ctx, id)
+	customer, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}

@@ -8,51 +8,56 @@ import (
 	"finance-service/internal/payment"
 	"finance-service/internal/server"
 	"fmt"
+	"os"
+	"strconv"
 
 	"erp/pkg/config"
-	"erp/pkg/configloader"
-	"erp/pkg/etcd"
 	database "erp/pkg/postgres"
-	"erp/pkg/vault"
+
+	"github.com/joho/godotenv"
 )
 
-func New() (*app.App, error) {
-	serviceName, servicePort, etcdAddr := configloader.LoadEnv()
-
-	eClient, err := etcd.New([]string{etcdAddr})
-	if err != nil {
-		return nil, fmt.Errorf("failed to initialize registry: %w", err)
+func LoadEnv() (*config.Service, *config.Postgres) {
+	appEnv := os.Getenv("APP_ENV")
+	if appEnv == "local" {
+		_ = godotenv.Load()
 	}
 
-	cfg, err := configloader.LoadFromEtcd(
-		serviceName, eClient,
-		configloader.WithPostgres(),
-		configloader.WithRedis(),
-		configloader.WithVault(),
-	)
+	serviceName := os.Getenv("SERVICE_NAME")
+	servicePort, _ := strconv.Atoi(os.Getenv("SERVICE_PORT"))
+	postgresDB := os.Getenv("POSTGRES_DB")
+	postgresHost := os.Getenv("POSTGRES_HOST")
+	postgresPort := os.Getenv("POSTGRES_PORT")
+	postgresSSLMode := os.Getenv("POSTGRES_SSLMODE")
+	postgresUsername := os.Getenv("POSTGRES_USER")
+	postgresPassword := os.Getenv("POSTGRES_PASSWORD")
+
+	postgresPortStr, err := strconv.Atoi(postgresPort)
 	if err != nil {
-		return nil, fmt.Errorf("failed to load config from etcd: %w", err)
+		panic(fmt.Errorf("failed to parse postgres port: %w", err))
 	}
 
-	cfg.Service = config.ServiceConfig{
+	return &config.Service{
 		Name: serviceName,
 		Port: servicePort,
+	}, &config.Postgres{
+		Host: postgresHost,
+		DB: postgresDB,
+		Port: postgresPortStr,
+		SSLMode: postgresSSLMode,
+		User: postgresUsername,
+		Password: postgresPassword,
 	}
-	cfg.Etcd = config.EtcdConfig{
-		Addr: etcdAddr,
-	}
+}
 
-	vClient, _ := vault.NewClient(cfg.Vault)
+func New() (*app.App, error) {
+	serviceConfig, postgresConfig := LoadEnv()
 
-	db, err := database.NewPostgres(cfg.Service.Name, cfg.Postgres, vClient)
+
+	db, err := database.NewPostgres(*postgresConfig)
 	if err != nil {
 		return nil, fmt.Errorf("failed to init postgres: %w", err)
 	}
-
-	// rdb, err := redis.NewClient(cfg.Service.Name, cfg.Redis, vClient)
-	// if err != nil {
-	// 	return nil, err
-	// }
 
 	// repositories
 	accountRepo := account.NewRepository(db)
@@ -74,5 +79,5 @@ func New() (*app.App, error) {
 
 	router := server.NewRouter(accountHandler, invoiceHandler, journalHandler, paymentHandler)
 
-	return app.New(cfg.Service.Port, router, eClient), nil
+	return app.New(*serviceConfig, router), nil
 }

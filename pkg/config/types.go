@@ -1,38 +1,31 @@
 package config
 
 type Config struct {
-	Service  ServiceConfig
-	Postgres PostgresConfig
-	Redis    RedisConfig
-	Vault    VaultConfig
-	Etcd     EtcdConfig
+	Service  Service
+	Postgres Postgres
+	Redis    Redis
 }
 
-type ServiceConfig struct {
+type Service struct {
 	Name string
 	Port int
 }
 
-type PostgresConfig struct {
+type Postgres struct {
 	Host    string
-	Db      string
+	User string
+	Password string
+	DB      string
 	Port    int
 	SSLMode string
 }
 
-type RedisConfig struct {
-	Host     string
+type Redis struct {
 	Addr     string
-	Port     int
-	Protocol int
-	DB       int
+	User string
+	Password string
 }
 
-type VaultConfig struct {
-	Addr  string
-	Token string
-}
-
-type EtcdConfig struct {
-	Addr string
+type JWTCred struct {
+	AccessTokenSecret  string
 }

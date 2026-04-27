@@ -19,7 +19,7 @@ type LoginResponse struct {
 	AccessToken  string
 }
 
-type CreateUserRequest struct {
+type CreateRequest struct {
 	FullName string `json:"full_name"`
 	Email    string `json:"email"`
 	Password string `json:"password"`
@@ -50,14 +50,14 @@ type ResetPasswordRequest struct {
 	Password       string `json:"password"`
 }
 
-func UserToDto(user *User) *UserDto {
+func ToDto(user *User) *UserDto {
 	return &UserDto{
 		ID:       user.ID,
 		FullName: user.FullName,
 	}
 }
 
-func UserToCurrent(user *User) *CurrentUser {
+func ToCurrent(user *User) *CurrentUser {
 	return &CurrentUser{
 		ID:       user.ID,
 		FullName: user.FullName,
@@ -66,11 +66,13 @@ func UserToCurrent(user *User) *CurrentUser {
 	}
 }
 
-func CreateRequestToUser(r CreateUserRequest, hashedPassword string) *User {
+func ToUser(r *CreateRequest, hashedPassword string) *User {
 	return &User{
 		FullName:     r.FullName,
 		Email:        r.Email,
 		PasswordHash: hashedPassword,
 		Role:         r.Role,
+		IsActive:     true,
+		EmailVerified: false,
 	}
 }

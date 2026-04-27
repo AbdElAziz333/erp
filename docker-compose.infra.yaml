@@ -4,31 +4,6 @@ x-common-service: &common-service
   restart: unless-stopped
 
 services:
-  etcd:
-    image: gcr.io/etcd-development/etcd:v3.5.17
-    ports:
-      - "2379:2379"
-      - "2380:2380"
-    command:
-      - etcd
-      - --name=etcd0
-      - --data-dir=/etcd-data
-      - --listen-client-urls=http://0.0.0.0:2379
-      - --advertise-client-urls=http://etcd:2379
-      - --listen-peer-urls=http://0.0.0.0:2380
-      - --initial-advertise-peer-urls=http://etcd:2380
-      - --initial-cluster=etcd0=http://etcd:2380
-      - --initial-cluster-token=etcd-cluster
-      - --initial-cluster-state=new
-    volumes:
-      - etcd_data:/etcd-data
-    healthcheck:
-      test: ["CMD", "etcdctl", "endpoint", "health"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    <<: *common-service
-
   vault:
     image: hashicorp/vault:1.21
     ports:
@@ -52,7 +27,6 @@ services:
 
 volumes:
   vault_data:
-  etcd_data:
 
 networks:
   erp-net:

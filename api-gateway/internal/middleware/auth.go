@@ -2,14 +2,14 @@ package middleware
 
 import (
 	"api-gateway/internal/auth"
-	"erp/pkg/vault"
+	"erp/pkg/config"
 	"net/http"
 	"strings"
 
 	"github.com/gin-gonic/gin"
 )
 
-func AccessTokenMiddleware(creds *vault.JWTCred) gin.HandlerFunc {
+func AccessTokenMiddleware(creds *config.JWTCred) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		authHeader := c.GetHeader("Authorization")
 		if authHeader == "" {

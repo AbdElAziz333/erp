@@ -2,7 +2,7 @@ package app
 
 import (
 	"context"
-	"erp/pkg/etcd"
+	"erp/pkg/config"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -15,18 +15,18 @@ import (
 
 type App struct {
 	server *http.Server
-	reg    *etcd.Client
+	cfg    config.Service
 }
 
-func New(port int, router http.Handler, reg *etcd.Client) *App {
+func New(cfg config.Service, router http.Handler) *App {
 	srv := &http.Server{
-		Addr:    fmt.Sprintf(":%d", port),
+		Addr:    fmt.Sprintf(":%d", cfg.Port),
 		Handler: router,
 	}
 
 	return &App{
 		server: srv,
-		reg:    reg,
+		cfg:    cfg,
 	}
 }
 
@@ -48,11 +48,5 @@ func (a *App) Run() {
 	logger := slog.Default()
 	if err := a.server.Shutdown(ctx); err != nil {
 		logger.Error("server shutdown error", "error", err)
-	}
-
-	if a.reg != nil {
-		if err := a.reg.Deregister(); err != nil {
-			logger.Error("etcd deregister error", "error", err)
-		}
 	}
 }

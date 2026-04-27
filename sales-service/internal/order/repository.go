@@ -10,7 +10,7 @@ import (
 
 type Repository interface {
 	GetAll(ctx context.Context) ([]Order, error)
-	GetById(ctx context.Context, id uuid.UUID) (*Order, error)
+	GetByID(ctx context.Context, id uuid.UUID) (*Order, error)
 	GetAllByCustomerId(ctx context.Context, customerId uuid.UUID) ([]Order, error)
 	Create(ctx context.Context, order *Order) error
 	Update(ctx context.Context, order *Order) error
@@ -39,7 +39,7 @@ func (repo *repository) GetAll(ctx context.Context) ([]Order, error) {
 	return orders, nil
 }
 
-func (repo *repository) GetById(ctx context.Context, id uuid.UUID) (*Order, error) {
+func (repo *repository) GetByID(ctx context.Context, id uuid.UUID) (*Order, error) {
 	var order Order
 	result := repo.db.WithContext(ctx).Preload("Customer").Preload("Items").First(&order, id)
 	if result.Error != nil {

@@ -21,12 +21,28 @@ func NewHandler(service Service) *Handler {
 func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	customers := r.Group("/customers")
 
+	//List all customers (filter by ?name=&email=&status=&page=&size=)
 	customers.GET("/", h.GetAll)
-	customers.GET("/:id", h.GetById)
-	customers.GET("/stats", h.GetStats)
+
+	//Get a customer by ID
+	customers.GET("/:id", h.GetByID)
+
+	//Get a customer's stats
+	customers.GET("/:id/stats", h.GetStats)
+
+	//Get a customer's orders
+	customers.GET("/:id/orders", h.GetOrders)
+
+	//Create a new customer
 	customers.POST("/", h.Create)
+
+	//Full update of customer details
 	customers.PUT("/:id", h.Update)
-	customers.PATCH("/:id/toggle", h.ToggleStats)
+
+	//Toggle customer status: ACTIVE | INACTIVE | BLOCKED
+	customers.PATCH("/:id/status", h.ToggleStats)
+
+	//Soft delete (flags as deleted, preserves referential integrity with finance-service)
 	customers.DELETE("/:id", h.Delete)
 }
 
@@ -39,14 +55,14 @@ func (h *Handler) GetAll(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, util.Success("Fetched customers successfully", res))
 }
 
-func (h *Handler) GetById(ctx *gin.Context) {
+func (h *Handler) GetByID(ctx *gin.Context) {
 	id, err := uuid.Parse(ctx.Param("id"))
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, util.Error("Invalid customer ID: "+err.Error()))
 		return
 	}
 
-	res, err := h.service.GetById(ctx, id)
+	res, err := h.service.GetByID(ctx, id)
 	if err != nil {
 		ctx.JSON(http.StatusNotFound, util.Error("Customer not found: "+err.Error()))
 		return
@@ -56,6 +72,10 @@ func (h *Handler) GetById(ctx *gin.Context) {
 
 func (h *Handler) GetStats(ctx *gin.Context) {
 	ctx.JSON(http.StatusOK, util.Success[any]("Stats not implemented", nil))
+}
+
+func (h *Handler) GetOrders(ctx *gin.Context) {
+	ctx.JSON(http.StatusOK, util.Success[any]("Orders not implemented", nil))
 }
 
 func (h *Handler) Create(ctx *gin.Context) {

@@ -18,15 +18,13 @@ const verificationIdCharset = "abcdefghijklmnopqrstuvwxyz0123456789"
 type Service interface {
 	Login(ctx context.Context, r *LoginRequest) (LoginResponse, error)
 	Logout(ctx context.Context) error
-	UpdatePassword(ctx context.Context, id uuid.UUID, r *UpdatePasswordRequest) error
-	ForgotPassword(ctx context.Context, r *ForgetPasswordRequest) error
-	ResetPassword(ctx context.Context, r *ResetPasswordRequest) error
-
+	
 	GetAll(ctx context.Context) ([]User, error)
-	GetById(ctx context.Context, id uuid.UUID) (*UserDto, error)
+	GetByID(ctx context.Context, id uuid.UUID) (*UserDto, error)
 	GetCurrent(ctx context.Context, id uuid.UUID) (*CurrentUser, error)
-	Create(ctx context.Context, r *CreateUserRequest) error
+	Create(ctx context.Context, r *CreateRequest) error
 	UpdateProperties(ctx context.Context, id uuid.UUID, r *UpdatePropertiesRequest) error
+	UpdatePassword(ctx context.Context, id uuid.UUID, r *UpdatePasswordRequest) error
 	Delete(ctx context.Context, id uuid.UUID) error
 }
 
@@ -39,16 +37,16 @@ type EventProducer interface {
 }
 
 type service struct {
-	repo          Repository
-	jwtService    TokenService
-	redisClient   *redis.Client
+	repo        Repository
+	jwtService  TokenService
+	redisClient *redis.Client
 }
 
 func NewService(repo Repository, jwtService TokenService, redisClient *redis.Client) Service {
 	return &service{
-		repo:          repo,
-		jwtService:    jwtService,
-		redisClient:   redisClient,
+		repo:        repo,
+		jwtService:  jwtService,
+		redisClient: redisClient,
 	}
 }
 
@@ -80,7 +78,7 @@ func (s *service) Login(ctx context.Context, r *LoginRequest) (LoginResponse, er
 			ID:       user.ID,
 			FullName: user.FullName,
 		},
-		AccessToken:  accessToken,
+		AccessToken: accessToken,
 	}, nil
 }
 
@@ -90,8 +88,72 @@ func (s *service) Logout(ctx context.Context) error {
 	return nil
 }
 
+func (s *service) GetAll(ctx context.Context) ([]User, error) {
+	return s.repo.FindAll(ctx)
+}
+
+func (s *service) GetByID(ctx context.Context, id uuid.UUID) (*UserDto, error) {
+	user, err := s.repo.FindByID(ctx, id)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return ToDto(user), nil
+}
+
+func (s *service) GetCurrent(ctx context.Context, id uuid.UUID) (*CurrentUser, error) {
+	user, err := s.repo.FindByID(ctx, id)
+	if err != nil {
+		return &CurrentUser{}, err
+	}
+
+	return ToCurrent(user), nil
+}
+
+func (s *service) Create(ctx context.Context, r *CreateRequest) error {
+	if s.repo.ExistsByEmail(ctx, r.Email) {
+		return errors.New("user with this email already exists")
+	}
+
+	if err := s.validData(r); err != nil {
+		return err
+	}
+
+	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(r.Password), 12)
+	if err != nil {
+		return err
+	}
+
+	user := ToUser(r, string(hashedPassword))
+	if err := s.repo.Create(ctx, user); err != nil {
+		return fmt.Errorf("failed to create user: %w", err)
+	}
+
+	return nil
+}
+
+func (s *service) UpdateProperties(ctx context.Context, id uuid.UUID, r *UpdatePropertiesRequest) error {
+	user, err := s.repo.FindByID(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if r.FullName != "" {
+		user.FullName = r.FullName
+	}
+
+	if r.Role != "" {
+		user.Role = r.Role
+	}
+
+	s.repo.Update(ctx, user)
+
+	return nil
+}
+
 func (s *service) UpdatePassword(ctx context.Context, id uuid.UUID, r *UpdatePasswordRequest) error {
-	user, err := s.repo.FindById(ctx, id)
+	user, err := s.repo.FindByID(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -110,73 +172,11 @@ func (s *service) UpdatePassword(ctx context.Context, id uuid.UUID, r *UpdatePas
 	return nil
 }
 
-func (s *service) ForgotPassword(ctx context.Context, r *ForgetPasswordRequest) error {
-	return nil
-}
-
-func (s *service) ResetPassword(ctx context.Context, r *ResetPasswordRequest) error {
-
-	return nil
-}
-
-func (s *service) GetAll(ctx context.Context) ([]User, error) {
-	return s.repo.FindAll(ctx)
-}
-
-func (s *service) GetById(ctx context.Context, id uuid.UUID) (*UserDto, error) {
-	user, err := s.repo.FindById(ctx, id)
-
-	if err != nil {
-		return nil, err
-	}
-
-	return UserToDto(user), nil
-}
-
-func (s *service) GetCurrent(ctx context.Context, id uuid.UUID) (*CurrentUser, error) {
-	user, err := s.repo.FindById(ctx, id)
-	if err != nil {
-		return &CurrentUser{}, err
-	}
-
-	return UserToCurrent(user), nil
-}
-
-func (s *service) Create(ctx context.Context, r *CreateUserRequest) error {
-	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(r.Password), 12)
-	if err != nil {
-		return err
-	}
-	
-	user := CreateRequestToUser(*r, string(hashedPassword))
-	s.repo.Create(ctx, user)
-	return nil
-}
-
-func (s *service) UpdateProperties(ctx context.Context, id uuid.UUID, r *UpdatePropertiesRequest) error {
-	user, err := s.repo.FindById(ctx, id)
-	if err != nil {
-		return err
-	}
-
-	if r.FullName != "" {
-		user.FullName = r.FullName
-	}
-
-	if r.Role != "" {
-		user.Role = r.Role
-	}
-
-	s.repo.Update(ctx, user)
-
-	return nil
-}
-
 func (s *service) Delete(ctx context.Context, id uuid.UUID) error {
 	return s.repo.DeleteById(ctx, id)
 }
 
-func (s *service) validData(r *CreateUserRequest) error {
+func (s *service) validData(r *CreateRequest) error {
 	if r.FullName == "" || len(r.FullName) < 3 {
 		return errors.New("firstname must be longer than 3 characters.")
 	}

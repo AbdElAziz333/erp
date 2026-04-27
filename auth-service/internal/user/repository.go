@@ -11,7 +11,7 @@ import (
 
 type Repository interface {
 	FindAll(ctx context.Context) ([]User, error)
-	FindById(ctx context.Context, id uuid.UUID) (*User, error)
+	FindByID(ctx context.Context, id uuid.UUID) (*User, error)
 	FindByEmail(ctx context.Context, email string) (*User, error)
 	Create(ctx context.Context, user *User) error
 	Update(ctx context.Context, user *User) error
@@ -37,7 +37,7 @@ func (r *repository) FindAll(ctx context.Context) ([]User, error) {
 	return users, nil
 }
 
-func (r *repository) FindById(ctx context.Context, id uuid.UUID) (*User, error) {
+func (r *repository) FindByID(ctx context.Context, id uuid.UUID) (*User, error) {
 	var user User
 
 	if err := r.db.WithContext(ctx).First(&user, id).Error; err != nil {

@@ -23,9 +23,8 @@ func (h *Handler) RegisterRoutes(r *gin.RouterGroup) {
 	invoices.GET("/:id", h.GetById)
 	invoices.GET("/:id/pdf", h.GetInvoicePdf)
 	invoices.POST("/", h.Create)
-	invoices.PATCH("/:id", h.Update)
 	invoices.POST("/:id/actions", h.InvoiceActions)
-
+	invoices.PATCH("/:id", h.Update)
 }
 
 func (h *Handler) GetAll(c *gin.Context) {
@@ -36,6 +35,7 @@ func (h *Handler) GetAll(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, util.Error("failed to fetch invoices: "+err.Error()))
 		return
 	}
+	
 	c.JSON(http.StatusOK, util.Success("invoices fetched successfully", invoices))
 }
 
@@ -46,11 +46,13 @@ func (h *Handler) GetById(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, util.Error("invalid invoice id format: "+err.Error()))
 		return
 	}
+
 	invoice, err := h.service.GetById(c.Request.Context(), uuid.Nil, id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, util.Error("invoice not found: "+err.Error()))
 		return
 	}
+	
 	c.JSON(http.StatusOK, util.Success("invoice fetched successfully", invoice))
 }
 

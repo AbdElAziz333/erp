@@ -10,7 +10,7 @@ import (
 
 type Repository interface {
 	GetAll(ctx context.Context) ([]Customer, error)
-	GetById(ctx context.Context, id uuid.UUID) (*Customer, error)
+	GetByID(ctx context.Context, id uuid.UUID) (*Customer, error)
 	GetByEmail(ctx context.Context, email string) (*Customer, error)
 	Create(ctx context.Context, customer *Customer) error
 	Update(ctx context.Context, customer *Customer) error
@@ -37,7 +37,7 @@ func (repo *repository) GetAll(ctx context.Context) ([]Customer, error) {
 	return customers, nil
 }
 
-func (repo *repository) GetById(ctx context.Context, id uuid.UUID) (*Customer, error) {
+func (repo *repository) GetByID(ctx context.Context, id uuid.UUID) (*Customer, error) {
 	var customer Customer
 	result := repo.db.WithContext(ctx).First(&customer, id)
 	if result.Error != nil {
