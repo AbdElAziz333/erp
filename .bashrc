@@ -1,1 +1,1 @@
-export ETCDCTL_ENDPOINTS=http://localhost:2379
+GOOSE_DRIVER=postgres

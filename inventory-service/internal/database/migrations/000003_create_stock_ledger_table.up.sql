@@ -1,9 +1,0 @@
-CREATE TABLE IF NOT EXISTS stock_ledger (
-    id UUID PRIMARY KEY,
-    stock_id UUID NOT NULL REFERENCES stock(id) ON DELETE CASCADE,
-    change_amount INT NOT NULL,
-    balance_after INT NOT NULL,
-    reason VARCHAR(50) NOT NULL CHECK(reason IN ('SALE', 'PURCHASE', 'RETURN', 'ADJUSTMENT', 'RESERVE', 'COMMIT')),
-    reference_id UUID NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
