@@ -1,7 +1,7 @@
 package invoice
 
 import (
-	"finance-service/internal/journal"
+	"aziz.dev/finance/internal/journal"
 	"time"
 
 	"github.com/google/uuid"

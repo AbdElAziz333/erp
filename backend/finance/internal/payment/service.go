@@ -2,8 +2,6 @@ package payment
 
 import (
 	"context"
-	"finance-service/internal/invoice"
-	"finance-service/internal/journal"
 
 	"github.com/google/uuid"
 )
@@ -17,15 +15,11 @@ type Service interface {
 
 type service struct {
 	repo Repository
-	journalRepo journal.Repository
-	invoiceRepo invoice.Repository
 }
 
-func NewService(repo Repository, journalRepo journal.Repository, invoiceRepo invoice.Repository) Service {
+func NewService(repo Repository) Service {
 	return &service{
 		repo: repo,
-		journalRepo: journalRepo,
-		invoiceRepo: invoiceRepo,
 	}
 }
 

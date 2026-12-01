@@ -1,6 +1,6 @@
-module finance-service
+module aziz.dev/finance
 
-go 1.25.6
+go 1.27.4
 
 require (
 	github.com/bytedance/gopkg v0.1.4 // indirect

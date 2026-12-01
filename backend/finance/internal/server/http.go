@@ -1,12 +1,12 @@
 package server
 
 import (
-	"finance-service/internal/account"
-	"finance-service/internal/invoice"
-	"finance-service/internal/journal"
-	"finance-service/internal/payment"
-	"net/http"
+	"aziz.dev/finance/internal/account"
+	"aziz.dev/finance/internal/invoice"
+	"aziz.dev/finance/internal/journal"
+	"aziz.dev/finance/internal/payment"
 
+	"aziz.dev/pkg/httpserver"
 	"github.com/gin-gonic/gin"
 )
 
@@ -16,9 +16,8 @@ func NewRouter(
 	journalHandler *journal.Handler,
 	paymentHandler *payment.Handler,
 ) *gin.Engine {
-	router := gin.New()
-	router.Use(gin.Recovery(), gin.Logger())
-	router.GET("/health", healthHandler)
+	router := httpserver.NewRouter("/health")
+	router.HandleMethodNotAllowed = true
 
 	financeG := router.Group("/api")
 
@@ -27,8 +26,4 @@ func NewRouter(
 	journalHandler.RegisterRoutes(financeG)
 	paymentHandler.RegisterRoutes(financeG)
 	return router
-}
-
-func healthHandler(c *gin.Context) {
-	c.JSON(http.StatusOK, gin.H{"status": "UP"})
 }

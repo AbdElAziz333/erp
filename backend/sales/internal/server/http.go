@@ -1,14 +1,18 @@
 package server
 
 import (
-	"sales-service/internal/customer"
-	"sales-service/internal/order"
+	"aziz.dev/pkg/httpserver"
+	"aziz.dev/sales/internal/customer"
+	"aziz.dev/sales/internal/order"
 
 	"github.com/gin-gonic/gin"
 )
 
-func NewRouter(customerHandler *customer.Handler, orderHandler *order.Handler) *gin.Engine {
-	r := gin.Default()
+func NewRouter(
+	customerHandler *customer.Handler,
+	orderHandler *order.Handler,
+	) *gin.Engine {
+	r := httpserver.NewRouter("/health")
 
 	api := r.Group("/api")
 

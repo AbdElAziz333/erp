@@ -2,22 +2,26 @@ package redis
 
 import (
 	"context"
-	"erp/pkg/config"
+	"fmt"
+
+	"aziz.dev/pkg/config"
 	"github.com/redis/go-redis/v9"
+	"github.com/sirupsen/logrus"
 )
 
-func NewClient(cfg config.Redis) (*redis.Client, error) {
-	rdb := redis.NewClient(&redis.Options{
-		Addr:         cfg.Addr,
-		Username:     cfg.User,
-		Password:     cfg.Password,
-		PoolSize:     10,
-		MinIdleConns: 5,
-	})
+func New(ctx context.Context, cfg config.Redis) (*redis.Client, error) {
+	logrus.WithField("addr", cfg.Addr).Info("connecting to redis")
 
-	if err := rdb.Ping(context.Background()).Err(); err != nil {
-		return nil, err
+	client := redis.NewClient(&redis.Options{
+		Addr:     cfg.Addr,
+		Username: cfg.User,
+		Password: cfg.Password,
+	})
+	if err := client.Ping(ctx).Err(); err != nil {
+		_ = client.Close()
+		return nil, fmt.Errorf("ping: %w", err)
 	}
 
-	return rdb, nil
+	logrus.Info("connected to redis")
+	return client, nil
 }

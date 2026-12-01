@@ -1,7 +1,7 @@
 package order
 
 import (
-	"sales-service/internal/customer"
+	"aziz.dev/sales/internal/customer"
 	"time"
 
 	"github.com/google/uuid"

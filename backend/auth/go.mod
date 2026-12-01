@@ -1,6 +1,6 @@
-module auth-service
+module aziz.dev/auth
 
-go 1.25.6
+go 1.27.4
 
 require (
 	github.com/gin-gonic/gin v1.12.0

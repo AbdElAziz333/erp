@@ -1,8 +1,8 @@
 package middleware
 
 import (
-	"api-gateway/internal/auth"
-	"erp/pkg/config"
+	"aziz.dev/gateway/internal/auth"
+	"aziz.dev/pkg/config"
 	"net/http"
 	"strings"
 

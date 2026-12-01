@@ -1,7 +1,7 @@
 package user
 
 import (
-	"auth-service/internal/security"
+	"aziz.dev/auth/internal/security"
 	"context"
 	"errors"
 	"fmt"

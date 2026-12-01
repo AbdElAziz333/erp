@@ -1,7 +1,7 @@
 package security
 
 import (
-	"erp/pkg/config"
+	"aziz.dev/pkg/config"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"

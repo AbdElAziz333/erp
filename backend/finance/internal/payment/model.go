@@ -1,8 +1,8 @@
 package payment
 
 import (
-	"finance-service/internal/invoice"
-	"finance-service/internal/journal"
+	"aziz.dev/finance/internal/invoice"
+	"aziz.dev/finance/internal/journal"
 	"time"
 
 	"github.com/google/uuid"

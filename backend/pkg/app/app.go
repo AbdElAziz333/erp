@@ -3,50 +3,30 @@ package app
 import (
 	"context"
 	"erp/pkg/config"
-	"errors"
-	"fmt"
-	"log/slog"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
+
+	"github.com/sirupsen/logrus"
 )
 
-type App struct {
-	server *http.Server
-	cfg    config.Service
-}
+func Main[C any](name string, run func(ctx context.Context, cfg *C) error) {
+	logrus.SetFormatter(&logrus.JSONFormatter{})
+	logrus.SetOutput(os.Stdout)
+	logrus.SetLevel(logrus.InfoLevel)
 
-func New(cfg config.Service, router http.Handler) *App {
-	srv := &http.Server{
-		Addr:    fmt.Sprintf(":%d", cfg.Port),
-		Handler: router,
+	cfg, err := config.Load[C](name)
+	if err != nil {
+		logrus.WithError(err).Fatalf("%s: load config", name)
 	}
 
-	return &App{
-		server: srv,
-		cfg:    cfg,
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	err = run(ctx, cfg)
+	stop()
+
+	if err != nil {
+		logrus.WithError(err).Fatalf("%s stopped", name)
 	}
-}
-
-func (a *App) Run() {
-	go func() {
-		if err := a.server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-			slog.Error("server error", "error", err)
-			os.Exit(1)
-		}
-	}()
-
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
-	<-quit
-
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	logger := slog.Default()
-	if err := a.server.Shutdown(ctx); err != nil {
-		logger.Error("server shutdown error", "error", err)
-	}
+	
+	logrus.Infof("%s stopped gracefully", name)
 }

@@ -13,95 +13,119 @@ services:
   gateway:
     image: abdelaziz333/erp-gateway:0.0.1
     build:
-      context: .
-      dockerfile: gateway/Dockerfile
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE: gateway
     ports:
-      - "8080:8080"
+      - "${GATEWAY_PORT}:${GATEWAY_PORT}"
     environment:
       APP_ENV: docker
       SERVICE_NAME: gateway
-      SERVICE_PORT: 8080
-      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET}
+      SERVICE_PORT: ${GATEWAY_PORT}
+      ACCESS_TOKEN_SECRET: ${JWT_SECRET}
+    profiles:
+    - all
+    - app
     <<: *common-service
 
   auth:
-    image: abdelaziz333/erp-auth::0.0.1
+    image: abdelaziz333/erp-auth:0.0.1
     build:
-      context: .
-      dockerfile: auth/Dockerfile
-    expose:
-      - "8081"
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE: auth
+    ports:
+      - "${AUTH_PORT}:${AUTH_PORT}"
     environment:
       APP_ENV: docker
-      SERVICE_NAME: auth-service
-      SERVICE_PORT: 8081
-      POSTGRES_DB: ${AUTH_POSTGRES_DB}
-      POSTGRES_HOST: ${POSTGRES_HOST}
-      POSTGRES_PORT: ${POSTGRES_PORT}
+      SERVICE_NAME: auth
+      SERVICE_PORT: ${AUTH_PORT}
+      POSTGRES_DB: auth
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_SSLMODE: ${POSTGRES_SSLMODE}
-      REDIS_ADDR: ${REDIS_ADDR}
-      REDIS_USER: ${REDIS_USER}
+      # POSTGRES_SSLMODE: ${POSTGRES_SSLMODE}
+      REDIS_ADDR: redis:6379
       REDIS_PASSWORD: ${REDIS_PASSWORD}
-      ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET}
+      ACCESS_TOKEN_SECRET: ${JWT_SECRET}
+    profiles:
+    - all
+    - app
     <<: *common-service
 
   inventory:
     image: abdelaziz333/erp-inventory:0.0.1
     build:
-      context: .
-      dockerfile: inventory/Dockerfile
-    expose:
-       - "8082"
+      context: ./backend
+      dockerfile: Dockerfile
+      args:
+        SERVICE: inventory
+    ports:
+       - "${INVENTORY_PORT}:${INVENTORY_PORT}"
     environment:
       APP_ENV: docker
       SERVICE_NAME: inventory
-      SERVICE_PORT: 8082
-      POSTGRES_DB: ${INVENTORY_POSTGRES_DB}
-      POSTGRES_HOST: ${POSTGRES_HOST}
-      POSTGRES_PORT: ${POSTGRES_PORT}
+      SERVICE_PORT: ${INVENTORY_PORT}
+      POSTGRES_DB: inventory
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_SSLMODE: ${POSTGRES_SSLMODE}
+      # POSTGRES_SSLMODE: ${POSTGRES_SSLMODE}
+    profiles:
+    - all
+    - app
     <<: *common-service
 
   sales:
    image: abdelaziz333/erp-sales:0.0.1
    build:
-     context: ./sales
+     context: ./backend
      dockerfile: Dockerfile
-   expose:
-     - "8083"
+     args:
+      SERVICE: sales
+   ports:
+     - "${SALES_PORT}:${SALES_PORT}"
    environment:
      APP_ENV: docker
      SERVICE_NAME: sales
-     SERVICE_PORT: 8083
-     POSTGRES_DB: ${SALES_POSTGRES_DB}
-     POSTGRES_HOST: ${POSTGRES_HOST}
-     POSTGRES_PORT: ${POSTGRES_PORT}
+     SERVICE_PORT: ${SALES_PORT}
+     POSTGRES_DB: sales
+     POSTGRES_HOST: postgres
+     POSTGRES_PORT: 5432
      POSTGRES_USER: ${POSTGRES_USER}
      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-     POSTGRES_SSLMODE: ${POSTGRES_SSLMODE}
+    #  POSTGRES_SSLMODE: ${POSTGRES_SSLMODE}
+   profiles:
+    - all
+    - app
    <<: *common-service
 
   finance:
    image: abdelaziz333/erp-finance:0.0.1
    build:
-     context: ./finance
+     context: ./backend
      dockerfile: Dockerfile
-   expose:
-     - "8084"
+     args:
+      SERVICE: finance
+   ports:
+     - "${FINANCE_PORT}:${FINANCE_PORT}"
    environment:
      APP_ENV: docker
      SERVICE_NAME: finance
-     SERVICE_PORT: 8084
-     POSTGRES_DB: ${FINANCE_POSTGRES_DB}
-     POSTGRES_HOST: ${POSTGRES_HOST}
-     POSTGRES_PORT: ${POSTGRES_PORT}
+     SERVICE_PORT: ${FINANCE_PORT}
+     POSTGRES_DB: finance
+     POSTGRES_HOST: postgres
+     POSTGRES_PORT: 5432
      POSTGRES_USER: ${POSTGRES_USER}
      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-     POSTGRES_SSLMODE: ${POSTGRES_SSLMODE}
+    #  POSTGRES_SSLMODE: ${POSTGRES_SSLMODE}
+   profiles:
+    - all
+    - app
    <<: *common-service
 
   postgres:
@@ -110,34 +134,49 @@ services:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./infra/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql
+      - ./backend/migrations/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql
     environment:
-      POSTGRES_DB: postgres
-      POSTGRES_USER: erp
-      POSTGRES_PASSWORD: erp333
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DATABASE: postgres
+    restart: unless-stopped
+    networks:
+      - erp-net
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U erp -d postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d postgres"]
       interval: 10s
       timeout: 5s
       start_period: 60s
       retries: 10
-    <<: *common-service
+    profiles:
+      - all
+      - database
 
   redis:
-    image: redis:8.4.0-alpine
+    image: redis:8.6.2-alpine
     ports:
       - "6379:6379"
-    environment:
-      REDISCLI_USER: ${REDIS_USER}
-      REDISCLI_PASSWORD: ${REDIS_PASSWORD}
     volumes:
       - redis_data:/data
-      - ./infra/redis/redis.conf:/usr/local/etc/redis/redis.conf
-    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
-    <<: *common-service
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    command:
+      - sh
+      - -c
+      - exec redis-server --requirepass "${REDIS_PASSWORD}" --appendonly yes  
+    restart: unless-stopped
+    networks:
+      - erp-net
     healthcheck:
-      test: ["CMD", "redis-cli", "PING"]
-      <<: *database-healthcheck
+      test: ["CMD-SHELL", "redis-cli --no-auth-warning PING | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 10
+    profiles:
+      - database
+      - all
 
 volumes:
   postgres_data:

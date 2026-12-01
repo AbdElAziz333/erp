@@ -1,7 +1,7 @@
 package journal
 
 import (
-	"finance-service/internal/account"
+	"aziz.dev/finance/internal/account"
 	"time"
 
 	"github.com/google/uuid"

@@ -1,7 +1,7 @@
 package invoice
 
 import (
-	"erp/pkg/util"
+	"aziz.dev/pkg/util"
 	"net/http"
 
 	"github.com/gin-gonic/gin"

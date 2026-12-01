@@ -1,6 +1,6 @@
-module sales-service
+module aziz.dev/sales
 
-go 1.25.6
+go 1.27.4
 
 require (
 	github.com/gin-contrib/cors v1.7.7
